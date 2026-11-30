@@ -2919,3 +2919,8 @@ html:has(.modal-backdrop:not(.hidden)) { overflow: hidden; }
     #globalBookingForm > :not([hidden]) ~ :not([hidden]) { margin-top: 14px; }
     #photoshootForm > :not([hidden]) ~ :not([hidden]) { margin-top: 10px; }
 }
+
+/* موبايل: زرّا "فوتوسيشن" و"حجز مؤقت" داخل نافذة "حجز جديد" متكررين (موجودين في الشاشة الرئيسية) فاتشالوا — الكمبيوتر زي ما هو */
+@media (max-width: 639px) {
+    #psSwitchBtn, #tempSwitchBtn { display: none !important; }
+}

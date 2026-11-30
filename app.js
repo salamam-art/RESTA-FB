@@ -6666,9 +6666,9 @@ ${pages}
                    </div>`;
             return `
                 <div class="agenda-anim">
-                    <div class="flex items-center justify-between gap-2 mb-2">
-                        <div class="min-w-0">
-                            <div class="text-sm font-black text-[#6E1418] truncate">${pretty}</div>
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                        <div class="min-w-fit">
+                            <div class="text-sm font-black text-[#6E1418]">${pretty}</div>
                             ${(bookings.length || holds.length) ? `<div class="text-[11px] font-bold text-slate-400">${tempCountLabel(bookings.length, holds.length)}</div>` : ''}
                         </div>
                         <div class="flex items-center gap-1.5 shrink-0">${psBtn}${thBtn}${addBtn}</div>
