@@ -1379,11 +1379,11 @@
             const close = () => wrap.remove();
 
             f.hall.value = editing ? editing.hallId : (opts.hallId && HALLS.some(h => h.id === opts.hallId) ? opts.hallId : (HALLS[0] ? HALLS[0].id : ''));
-            f.company.value = editing ? (editing.company || '') : '';
-            f.phone.value = editing ? (editing.phone || '') : '';
-            f.notes.value = editing ? (editing.notes || '') : '';
+            f.company.value = editing ? (editing.company || '') : (opts.company || '');
+            f.phone.value = editing ? (editing.phone || '') : (opts.phone || '');
+            f.notes.value = editing ? (editing.notes || '') : (opts.notes || '');
             f.dateFrom.value = startDate;
-            f.dateTo.value = endDate;
+            f.dateTo.value = (!editing && opts.dateTo && opts.dateTo >= startDate) ? opts.dateTo : endDate;
 
             const rangeDays = () => {
                 const a = f.dateFrom.value, b = f.dateTo.value;
@@ -8476,6 +8476,16 @@ ${pages}
         function setPsSwitch(show) {
             const b = document.getElementById('psSwitchBtn');
             if (b) b.classList.toggle('hidden', !show);
+            const t = document.getElementById('tempSwitchBtn');
+            if (t) t.classList.toggle('hidden', !show);
+        }
+        // من فورم الحجز العادي: التحويل لحجز مؤقت مع نقل الاسم والهاتف والتاريخ والقاعة
+        function switchToTempHold() {
+            const f = document.getElementById('globalBookingForm');
+            const pre = f ? { company: f.company.value, phone: f.phone.value, date: f.dateFrom.value, dateTo: f.dateTo.value, hallId: f.hallId ? f.hallId.value : '' } : {};
+            const m = document.getElementById('globalBookingModal');
+            if (m && !m.classList.contains('hidden')) toggleGlobalBookingModal();
+            openTempHoldEditor(pre);
         }
         // من فورم الحجز العادي: التحويل لفوتوسيشن مع نقل الاسم والهاتف والتاريخ
         function switchToPhotoshoot() {

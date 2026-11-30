@@ -734,6 +734,9 @@
                 <button type="button" id="psSwitchBtn" onclick="switchToPhotoshoot()" class="hidden px-3 h-10 flex items-center gap-1.5 bg-white/10 rounded-full hover:bg-white/20 text-xs font-black transition-all" title="حجز فوتوسيشن (بدون قاعة)">
                     <span>📷</span><span>فوتوسيشن</span>
                 </button>
+                <button type="button" id="tempSwitchBtn" onclick="switchToTempHold()" class="hidden px-3 h-10 flex items-center gap-1.5 bg-white/10 rounded-full hover:bg-white/20 text-xs font-black transition-all" title="حجز مؤقت (القاعة مقفولة لحد التأكيد)">
+                    <span>⏳</span><span>حجز مؤقت</span>
+                </button>
                 <button onclick="toggleGlobalBookingModal()" class="w-10 h-10 flex items-center justify-center bg-white/10 rounded-full hover:bg-white/20 hover:rotate-90 transition-all duration-300">
                     <i data-lucide="x" class="w-5 h-5"></i>
                 </button>
@@ -1231,7 +1234,7 @@
         <span id="sync-text" class="text-sm font-bold tracking-wide">جاري المزامنة مع السحابة...</span>
     </div>
 
-    <script src="app.js?v=20261128c"></script>
+    <script src="app.js?v=20261130a"></script>
 
     <!-- Hidden file input for backup restore -->
     <input type="file" id="backupFileInput" accept=".json" class="hidden" onchange="handleBackupFileSelected(event)">
