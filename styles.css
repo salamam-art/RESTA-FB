@@ -2894,3 +2894,28 @@ html.dark .th-day-clash { background: rgba(220,38,38,.18); color: #fca5a5; borde
    لو المتصفح قديم ومش بيدعم :has() بيتجاهل القاعدة وكل حاجة بتفضل زي ما هي. */
 html:has(.modal-backdrop:not(.hidden)) { overflow: hidden; }
 .modal-backdrop { overscroll-behavior: contain; }
+
+/* ───────────── موبايل: ضغط هيدر نافذتي "حجز جديد" و"فوتوسيشن" وحذف الفراغات ───────────── */
+@media (max-width: 639px) {
+    #globalBookingModal.modal-backdrop, #photoshootModal.modal-backdrop { padding: 6px; }
+    #globalBookingModal > div, #photoshootModal > div { max-height: 97vh; }
+    #globalBookingModal > div > div:first-child,
+    #photoshootModal > div > div:first-child { padding: 8px 12px; gap: 8px; }
+    /* أيقونة العنوان تتخفي عشان الأزرار والعنوان ياخدوا راحتهم */
+    #globalBookingModal > div > div:first-child > div:first-child > div:first-child,
+    #photoshootModal > div > div:first-child > div:first-child > div:first-child { display: none; }
+    #globalBookingModal > div > div:first-child > div:first-child,
+    #photoshootModal > div > div:first-child > div:first-child { gap: 8px; min-width: 0; flex: 1 1 auto; }
+    #globalBookingModal #globalModalTitle, #photoshootModal #photoshootTitle { font-size: 1rem; line-height: 1.25; }
+    #globalBookingModal > div > div:first-child p, #photoshootModal #psSubtitle { font-size: .7rem; line-height: 1.25; margin-top: 0; }
+    /* الأزرار: نص على سطر واحد وحجم مضغوط */
+    #psSwitchBtn, #tempSwitchBtn { white-space: nowrap; padding: 0 10px; height: 34px; font-size: 12px; gap: 4px; flex: 0 0 auto; }
+    #globalBookingModal > div > div:first-child button[onclick^="toggleGlobalBookingModal"],
+    #photoshootModal > div > div:first-child button { width: 34px; height: 34px; flex: 0 0 auto; }
+    /* جسم النافذة: حشو ومسافات أقل */
+    #globalBookingModal > div > div:nth-child(2) { padding: 12px; }
+    #photoshootModal > div > div:nth-child(2) { padding: 12px; }
+    #globalBookingForm { row-gap: 0; }
+    #globalBookingForm > :not([hidden]) ~ :not([hidden]) { margin-top: 14px; }
+    #photoshootForm > :not([hidden]) ~ :not([hidden]) { margin-top: 10px; }
+}
