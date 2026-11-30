@@ -2929,3 +2929,22 @@ html:has(.modal-backdrop:not(.hidden)) { overflow: hidden; }
 @media (max-width: 639px) {
     #detailsModalActions { display: none !important; }
 }
+
+
+/* ===== الكمبيوتر فقط: ترتيب الهيدر وأول الصفحة =====
+   - (1440px وأكبر) شريط الشهور + "الأيام المتاحة" بيتنقلوا من الداشبورد لمساحة الهيدر الفاضية
+   - إزالة الفراغ بين الهيدر وأول حقل (1024px وأكبر)
+   - زر "عرض جدول الحجوزات القادمة" بجانب حساب المستخدم (من كلاسات md: في app.js)
+   الموبايل والشاشات الأصغر من 1440px: بدون أي تغيير */
+.hdr-cal-nav { display: none; }
+@media (min-width: 1440px) {
+    html header.glass-panel > div.max-w-7xl > .hdr-cal-nav {
+        display: flex; align-items: center; justify-content: center; gap: .625rem;
+        flex: 1 1 auto; min-width: 0; order: 2; padding-inline: 1rem;
+    }
+    html .hdr-cal-nav select.free-hall-select { flex: 0 0 180px; width: 180px; max-width: 180px; }
+    html .dash-cal-nav { display: none; }
+}
+@media (min-width: 1024px) {
+    html main.max-w-7xl { padding-top: .75rem; }
+}

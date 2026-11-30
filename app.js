@@ -6560,10 +6560,10 @@ ${pages}
             state.freeHallId = id ? id : null;
             render();
         }
-        function renderFreeHallSelectHtml() {
+        function renderFreeHallSelectHtml(idSuffix) {
             const opts = HALLS.map(h => `<option value="${escapeHtml(h.id)}" ${state.freeHallId === h.id ? 'selected' : ''}>${escapeHtml(h.name)}</option>`).join('');
             const on = !!state.freeHallId;
-            return `<select id="freeHallSelect" onchange="setFreeHallSel(this.value)" aria-label="اختر القاعة لمعرفة الأيام المتاحة" class="free-hall-select ${on ? 'free-hall-select-on' : ''}">
+            return `<select id="freeHallSelect${idSuffix || ''}" onchange="setFreeHallSel(this.value)" aria-label="اختر القاعة لمعرفة الأيام المتاحة" class="free-hall-select ${on ? 'free-hall-select-on' : ''}">
                         <option value="">الأيام المتاحة</option>${opts}
                     </select>`;
         }
@@ -6780,7 +6780,7 @@ ${pages}
             const app = document.getElementById('app');
             app.innerHTML = `
                 ${renderHeader()}
-                <main class="max-w-7xl mx-auto p-2 md:p-8 pb-16 md:pb-24 space-y-0">
+                <main class="max-w-7xl mx-auto p-2 md:px-8 md:pt-3 pb-16 md:pb-24 space-y-0">
                     ${renderDashboard()}
                 </main>
             `;
@@ -7317,10 +7317,27 @@ ${pages}
         }
 
 
+        // ─── الكمبيوتر فقط (1440px وأكبر): شريط الشهور + "الأيام المتاحة" في مساحة الهيدر الفاضية ───
+        // مخفي بالـ CSS (.hdr-cal-nav) على الموبايل والشاشات الأصغر، ونسخة الداشبورد (.dash-cal-nav) هي اللي بتشتغل هناك.
+        function renderHeaderCalNavHtml() {
+            const _d = new Date(state.currentYear, state.currentMonth);
+            const _label = _d.toLocaleString('ar-EG', { month: 'long' }) + ' (' + (state.currentMonth + 1).toLocaleString('ar-EG') + ') ' + _d.toLocaleString('ar-EG', { year: 'numeric' });
+            return `
+                    <div class="hdr-cal-nav">
+                        <div class="flex shrink-0 bg-slate-50 border border-slate-200 rounded-lg p-0.5 shadow-sm">
+                            <button onclick="changeMonth(-1)" ondragover="handleMonthNavDragOver(event, -1)" ondragleave="handleMonthNavDragLeave(event)" data-month-nav="-1" class="p-1 hover:bg-white rounded-lg shadow-sm hover:shadow text-slate-600 hover:text-[#6E1418] transition-all"><i data-lucide="chevron-right" class="w-4 h-4"></i></button>
+                            <span class="px-3 py-0.5 text-sm font-black text-[#6E1418] flex items-center justify-center tracking-wide whitespace-nowrap">${_label}</span>
+                            <button onclick="changeMonth(1)" ondragover="handleMonthNavDragOver(event, 1)" ondragleave="handleMonthNavDragLeave(event)" data-month-nav="1" class="p-1 hover:bg-white rounded-lg shadow-sm hover:shadow text-slate-600 hover:text-[#6E1418] transition-all"><i data-lucide="chevron-left" class="w-4 h-4"></i></button>
+                        </div>
+                        ${renderFreeHallSelectHtml('Hdr')}
+                    </div>`;
+        }
+
         function renderHeader() {
             return `
                 <header class="glass-panel sticky top-0 z-40 border-b border-slate-200 shadow-sm">
                     <div class="max-w-7xl mx-auto px-2 sm:px-6 h-16 sm:h-20 flex items-center justify-between">
+                    ${renderHeaderCalNavHtml()}
                         
 
 
@@ -7804,7 +7821,7 @@ ${pages}
             if (avatarOn) ensureAvatarListener();
 
             return `
-                <div class="flex md:block">
+                <div class="flex md:gap-3">
                 <div class="flex-1 min-w-0 flex items-center gap-2 bg-white border border-slate-200 rounded-xl md:rounded-2xl px-3 py-1.5 md:px-4 md:py-2.5 shadow-sm">
                     <span id="accountAvatar" ${avatarOn ? 'onclick="pickAccountAvatar()" role="button" title="تغيير صورة الحساب"' : ''} class="w-6 h-6 md:w-8 md:h-8 ${avatarOn ? 'rounded-full overflow-hidden cursor-pointer ring-1 ring-[#A88A45]/50' : 'rounded-lg'} bg-[#6E1418]/10 text-[#6E1418] flex items-center justify-center shrink-0 transition-opacity">
                         ${accountAvatarInner()}
@@ -7815,7 +7832,7 @@ ${pages}
                     </div>
                 </div>
 
-                <button onclick="toggleBookingsListModal()" class="shrink-0 md:w-full bg-white border border-slate-200 text-slate-700 p-2 md:p-4 rounded-xl md:rounded-2xl shadow-sm hover:shadow-md hover:border-[#A88A45] hover:text-[#6E1418] transition-all flex items-center justify-center gap-2 md:gap-3 font-bold text-sm md:text-lg group">
+                <button onclick="toggleBookingsListModal()" class="shrink-0 md:shrink md:w-auto md:flex-1 md:min-w-0 bg-white border border-slate-200 text-slate-700 p-2 md:p-4 rounded-xl md:rounded-2xl shadow-sm hover:shadow-md hover:border-[#A88A45] hover:text-[#6E1418] transition-all flex items-center justify-center gap-2 md:gap-3 font-bold text-sm md:text-lg group">
                     <i data-lucide="list-video" class="w-4 h-4 md:w-6 md:h-6 text-slate-400 group-hover:text-[#A88A45] transition-colors"></i>
                     <span class="md:hidden">الحجوزات القادمة</span>
                     <span class="hidden md:inline">عرض جدول الحجوزات القادمة بالتفصيل</span>
@@ -7824,7 +7841,7 @@ ${pages}
                 </div>
 
                 <div class="bg-white rounded-2xl md:rounded-[2rem] shadow-sm border border-slate-200 p-1.5 md:p-8">
-                    <div class="relative flex flex-row flex-nowrap items-center justify-center mb-1.5 md:mb-3 gap-1 md:gap-3">
+                    <div class="dash-cal-nav relative flex flex-row flex-nowrap items-center justify-center mb-1.5 md:mb-3 gap-1 md:gap-3">
                         <div class="flex shrink-0 bg-slate-50 border border-slate-200 rounded-lg p-0.5 shadow-sm">
                             <button onclick="${isWeekMode() ? 'changeWeek(-1)' : 'changeMonth(-1)'}" ${isWeekMode() ? '' : `ondragover="handleMonthNavDragOver(event, -1)" ondragleave="handleMonthNavDragLeave(event)"`} data-month-nav="-1" class="p-1 hover:bg-white rounded-lg shadow-sm hover:shadow text-slate-600 hover:text-[#6E1418] transition-all"><i data-lucide="chevron-right" class="w-4 h-4"></i></button>
                             <span class="px-1 py-0.5 md:px-4 text-xs md:text-sm font-black text-[#6E1418] flex items-center justify-center tracking-wide">
