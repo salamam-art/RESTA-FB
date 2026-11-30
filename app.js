@@ -1073,7 +1073,7 @@
                     </div>`;
         }
         function tempAddBtnHtml(dateStr, iconOnly) {
-            return `<button onclick="openTempHoldEditor({date:'${dateStr}'})" title="حجز مؤقت" class="shrink-0 flex items-center gap-1 bg-amber-50 text-amber-800 border border-amber-200 text-xs font-black rounded-lg px-2 py-1.5 active:scale-95 transition-transform temp-add-btn"><span>⏳</span>${iconOnly ? '' : '<span>مؤقت</span>'}</button>`;
+            return `<button onclick="openTempHoldEditor({date:'${dateStr}'})" title="حجز مؤقت" class="shrink-0 flex items-center gap-1 bg-amber-50 text-amber-800 border border-amber-200 text-xs font-black rounded-lg px-2 py-1.5 active:scale-95 transition-transform temp-add-btn">${iconOnly ? '<span>مؤقت</span>' : '<span>⏳</span><span>مؤقت</span>'}</button>`;
         }
         // شريط الحجوزات المؤقتة داخل نافذة تفاصيل اليوم
         function tempDayStripHtml(dateStr) {
@@ -6447,11 +6447,11 @@ ${pages}
                 const canAdd = !isGuest() && (isAdm || !isPast);
                 const addBtn = canAdd ? `
                     <button onclick="${_newBookingCall(dateStr)}" class="shrink-0 flex items-center gap-1 bg-[#6E1418] text-white text-xs font-black rounded-lg px-2.5 py-1.5 active:scale-95 transition-transform">
-                        <i data-lucide="calendar-plus" class="w-3.5 h-3.5"></i><span>حجز جديد</span>
+                        <span>حجز جديد</span>
                     </button>` : '';
                 const isFreeDay = freeDaysModeOn() && isHallFreeOn(state.freeHallId, dateStr);
                 const psBtn = canAdd ? `
-                    <button onclick="openPhotoshootModal({date:'${dateStr}'})" title="فوتوسيشن" class="shrink-0 flex items-center bg-pink-50 text-pink-700 border border-pink-200 text-xs font-black rounded-lg px-2 py-1.5 active:scale-95 transition-transform">📷</button>` : '';
+                    <button onclick="openPhotoshootModal({date:'${dateStr}'})" title="فوتوسيشن" class="shrink-0 flex items-center bg-pink-50 text-pink-700 border border-pink-200 text-xs font-black rounded-lg px-2 py-1.5 active:scale-95 transition-transform">فوتوسيشن</button>` : '';
                 const noteBtn = (isAdm && !hasNote) ? `
                     <button type="button" onclick="openDayNoteEditor('${dateStr}')" title="إضافة ملاحظة لهذا اليوم" class="shrink-0 text-xs px-2 py-1.5 rounded-lg bg-amber-50 border border-amber-200 active:scale-95 transition-transform">📌</button>` : '';
                 const items = bookings.map(b => {
@@ -6624,12 +6624,12 @@ ${pages}
             const canAdd = !isGuest() && (state.currentUserEmail === ADMIN_EMAIL || !isPastDateStr(dateStr));
             const addBtn = canAdd ? `
                 <button onclick="${_newBookingCall(dateStr)}" class="shrink-0 flex items-center gap-1 bg-[#6E1418] text-white text-xs font-black rounded-lg px-2.5 py-1.5 active:scale-95 transition-transform">
-                    <i data-lucide="calendar-plus" class="w-3.5 h-3.5"></i><span>حجز جديد</span>
+                    <span>حجز جديد</span>
                 </button>` : '';
 
             const psBtn = canAdd ? `
                 <button onclick="openPhotoshootModal({date:'${dateStr}'})" title="فوتوسيشن" aria-label="فوتوسيشن" class="shrink-0 flex items-center gap-1 bg-pink-50 text-pink-700 border border-pink-200 text-xs font-black rounded-lg px-2.5 py-1.5 active:scale-95 transition-transform">
-                    <span>📷</span>
+                    <span>فوتوسيشن</span>
                 </button>` : '';
 
             const items = bookings.map(b => {
