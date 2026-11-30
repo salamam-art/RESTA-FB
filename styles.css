@@ -2924,3 +2924,8 @@ html:has(.modal-backdrop:not(.hidden)) { overflow: hidden; }
 @media (max-width: 639px) {
     #psSwitchBtn, #tempSwitchBtn { display: none !important; }
 }
+
+/* موبايل: أزرار (حجز جديد / فوتوسيشن / حجز مؤقت) في هيدر نافذة تفاصيل اليوم مش لازمة (موجودة في الشاشة الرئيسية) — الكمبيوتر زي ما هو */
+@media (max-width: 639px) {
+    #detailsModalActions { display: none !important; }
+}
