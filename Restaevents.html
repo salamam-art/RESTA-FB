@@ -161,18 +161,18 @@
     <!-- Details Modal -->
     <div id="detailsModal" class="hidden fixed inset-0 z-[60] flex items-center justify-center modal-backdrop day-backdrop p-4">
         <div class="day-panel bg-white rounded-[2rem] w-full max-w-xl shadow-2xl overflow-hidden max-h-[90vh] flex flex-col border border-slate-100">
-            <div class="px-6 py-5 bg-gradient-to-l from-[#6E1418] to-[#8a1c22] text-white flex justify-between items-center shrink-0">
-                <div class="flex items-center gap-4">
-                    <div class="w-12 h-12 bg-white/10 rounded-2xl flex items-center justify-center backdrop-blur-sm border border-white/20">
+            <div class="px-6 py-5 sm:py-3 bg-gradient-to-l from-[#6E1418] to-[#8a1c22] text-white flex justify-between items-center sm:flex-wrap sm:gap-y-2 shrink-0">
+                <div class="flex items-center gap-4 sm:flex-1 sm:min-w-0">
+                    <div class="w-12 h-12 sm:w-10 sm:h-10 bg-white/10 rounded-2xl flex items-center justify-center backdrop-blur-sm border border-white/20 shrink-0">
                         <i data-lucide="calendar" class="w-6 h-6 text-[#A88A45]"></i>
                     </div>
-                    <div>
-                        <h3 id="modalDateTitle" class="font-black text-xl tracking-wide">التفاصيل</h3>
-                        <p id="modalHallTitle" class="text-sm text-[#A88A45] opacity-90 font-medium mt-0.5"></p>
+                    <div class="min-w-0">
+                        <h3 id="modalDateTitle" class="font-black text-xl sm:text-lg tracking-wide">التفاصيل</h3>
+                        <p id="modalHallTitle" class="text-sm text-[#A88A45] opacity-90 font-medium sm:mt-0"></p>
                     </div>
                 </div>
-                <div class="flex items-center gap-2">
-                    <div id="detailsModalActions"></div>
+                <div class="flex items-center gap-2 sm:contents">
+                    <div id="detailsModalActions" class="flex flex-wrap items-center gap-2 sm:order-last sm:w-full"></div>
                     <button onclick="(window.closeDetailsModalAnimated || closeDetailsModal)()" class="w-10 h-10 flex items-center justify-center bg-white/10 rounded-full hover:bg-white/20 hover:rotate-90 transition-all duration-300">
                         <i data-lucide="x" class="w-5 h-5"></i>
                     </button>
