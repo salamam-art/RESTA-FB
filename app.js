@@ -5455,7 +5455,20 @@
     <div class="ack-line">بقاعة: <strong>${escHall}</strong></div>
     <div class="ack-line">بتاريخ: <strong class="date-strong">${dateRow}</strong></div>
     <div class="ack-sign">التوقيع: <span class="sig-line"></span></div>
-</div>` : '';
+</div>` : (b.eventType === 'other' ? `
+<div class="ack-box">
+    <div class="ack-title">تعهد و إقرار</div>
+    <div class="ack-line">أتعهد أنا: <strong>${escName}</strong></div>
+    <div class="ack-line">تليفون رقم: <strong>${escPhone}</strong></div>
+    <div class="ack-text">
+        مقدم حجز 40% من قيمة الحفل لا ترد في حالة الإلغاء، ويسدد باقي الحساب قبل الحفل بيومين، ويعتبر الحفل لاغياً في حالة عدم سداد المبلغ كاملاً.<br>
+        ممنوع منعاً باتاً إحضار أي مأكولات أو مشروبات من خارج الفندق.<br>
+        استلمت نسخة وأوافق على ما بها من اشتراطات وتعليمات، وإنني مسؤول مسؤولية كاملة وقانونية أمام جميع الجهات المختصة.
+    </div>
+    <div class="ack-line">بقاعة: <strong>${escHall}</strong></div>
+    <div class="ack-line">بتاريخ: <strong class="date-strong">${dateRow}</strong></div>
+    <div class="ack-sign">التوقيع: <span class="sig-line"></span></div>
+</div>` : '');
 
             const rows = [
                 ['التاريخ', dateRow],
