@@ -1870,11 +1870,12 @@
                 state.bookings.filter(b => !b._isDirty).forEach(b => {
                     if (!newIds.has(String(b.id)) && !pendingDelSet.has(String(b.id))) {
                         if (_isArchiveSuppressed(b)) return; // أرشفة/استعادة شهر كامل: إشعار واحد للشهر بدل إشعار لكل حجز
-                        const _delLogsForCompany = serverLogs
-                            .filter(l => l.type === 'حذف' && l.company === b.companyName)
+                        const _delLogsAll = serverLogs
+                            .filter(l => l.type === 'حذف')
                             .sort((x, y) => new Date(y.isoTimestamp || 0) - new Date(x.isoTimestamp || 0));
-                        // نفضّل تطابق دقيق بمعرّف الحجز أو تاريخه، وبس لو مفيش تطابق دقيق نرجع لأحدث سجل بنفس اسم الشركة (سجلات قديمة قبل إضافة الحقول دي)
-                        const _delLogMatch = _delLogsForCompany.find(l => l.bookingId && l.bookingId === b.id)
+                        const _delLogsForCompany = _delLogsAll.filter(l => l.company === b.companyName);
+                        // نفضّل تطابق دقيق بمعرّف الحجز (حتى لو اسم الشركة اتغيّر قبل الحذف)، وبعده التاريخ، وبس لو مفيش تطابق دقيق نرجع لأحدث سجل بنفس اسم الشركة (سجلات قديمة قبل إضافة الحقول دي)
+                        const _delLogMatch = _delLogsAll.find(l => l.bookingId && String(l.bookingId) === String(b.id))
                             || _delLogsForCompany.find(l => l.startDate && l.startDate === b.startDate)
                             || _delLogsForCompany[0];
                         const _deletedByName = (((_delLogMatch && _delLogMatch.user) || '').split('@')[0]) || 'مستخدم آخر';
@@ -1982,11 +1983,25 @@
             }
         }
 
+        // دمج سجل العمليات (محلي + سيرفر):
+        // - الترتيب بالـ isoTimestamp (الأحدث أولاً). الترتيب القديم كان بحقل date العربي (تواريخ بأرقام عربية) فبيتحول
+        //   لـ Invalid Date ومبيرتّبش — فسجلات الجهاز المحلية القديمة كانت بتسبق سجلات السيرفر الأحدث وتطردها من الحد الأقصى،
+        //   وبعدين أول حفظ من الجهاز ده كان بيمسح سجلات غيره من السيرفر (فاسم اللي حذف/عدّل كان بيضيع من الإشعارات).
+        // - مفتاح منع التكرار بقى فيه النوع ورقم الحجز والمستخدم والوقت الدقيق، بدل (الوقت + التاريخ + اسم الشركة) بس،
+        //   عشان "حذف يوم" و"تعديل" لنفس الشركة في نفس الثانية ما يبقوش نفس السجل.
+        const LOGS_MAX = 200;
         function mergeLogs(localLogs, serverLogs) {
-            return [...localLogs, ...serverLogs]
-                .filter((v, i, a) => a.findIndex(t => t.time === v.time && t.date === v.date && t.company === v.company) === i)
-                .sort((a, b) => new Date(b.date) - new Date(a.date))
-                .slice(0, 100);
+            const seen = new Set();
+            const out = [];
+            [...(localLogs || []), ...(serverLogs || [])].forEach(l => {
+                if (!l) return;
+                const k = [l.isoTimestamp || ((l.date || '') + '|' + (l.time || '')), l.type || '', l.company || '', l.bookingId || '', l.user || ''].join('|');
+                if (seen.has(k)) return;
+                seen.add(k);
+                out.push(l);
+            });
+            const ts = l => { const n = Date.parse(l.isoTimestamp || ''); return isNaN(n) ? 0 : n; };
+            return out.sort((a, b) => ts(b) - ts(a)).slice(0, LOGS_MAX);
         }
 
         async function loadFromCloud(isSilent = false) {
