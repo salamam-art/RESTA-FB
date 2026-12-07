@@ -1045,6 +1045,12 @@
         function canManageTemp(t) {
             return !!t && state.isLoggedIn && !isGuest() && (state.currentUserEmail === ADMIN_EMAIL || t.createdBy === state.currentUserEmail);
         }
+        // سحب وإفلات الحجز المؤقت: بنعيد استخدام نفس معالجات سحب الحجوزات، والمعرّف بيبدأ بـ temp: ومعاه اليوم المسحوب
+        function tempDragAttrs(t, dateStr) {
+            if (!canManageTemp(t)) return '';
+            const tok = escapeHtml('temp:' + t.id + '@' + dateStr);
+            return `draggable="true" ondragstart="handleBookingDragStart(event, '${tok}')" ondragend="handleBookingDragEnd(event)" ontouchstart="handleBookingTouchStart(event, '${tok}')" ontouchmove="handleBookingTouchMove(event)" ontouchend="handleBookingTouchEnd(event)" ontouchcancel="handleBookingTouchCancel(event)"`;
+        }
         // يوم فيه حجوزات مؤقتة بس (من غير حجوزات فعلية في نفس العرض)
         function _tempOnlyDay(dateStr) {
             const hallId = (state.view !== 'dashboard' && state.selectedHall) ? state.selectedHall.id : null;
@@ -1056,7 +1062,8 @@
         function tempTagHtml(t, dateStr) {
             const name = escapeHtml(t.company || '');
             return `<div class="booking-tag temp-hold-tag" style="--hc:${hallDotColor(t.hallId)};"
-                         title="${escapeHtml(tempHallName(t))}: ${name} — حجز مؤقت"
+                         title="${escapeHtml(tempHallName(t))}: ${name} — حجز مؤقت${canManageTemp(t) ? ' (اسحب لنقله ليوم آخر)' : ''}"
+                         ${tempDragAttrs(t, dateStr)}
                          onclick="event.stopPropagation(); openTempModal({date:'${dateStr}', focus:'${escapeHtml(t.id)}'})">
                         <span>⏳ ${name}</span>
                     </div>`;
@@ -1064,6 +1071,7 @@
         function tempAgendaItemHtml(t, dateStr) {
             return `<div onclick="openTempModal({date:'${dateStr}', focus:'${escapeHtml(t.id)}'})"
                          style="border-right:4px solid ${hallDotColor(t.hallId)};"
+                         ${tempDragAttrs(t, dateStr)}
                          class="agenda-item temp-hold-item flex items-center gap-2 rounded-xl px-3 py-2 shadow-sm active:opacity-80">
                         <div class="min-w-0 flex-1">
                             <div class="text-sm font-black truncate">⏳ ${escapeHtml(t.company || '')}</div>
@@ -4173,7 +4181,7 @@
 
         function handleBookingDragStart(e, id) {
             const booking = state.bookings.find(b => b.id === id);
-            const canDrag = booking && (state.currentUserEmail === ADMIN_EMAIL || booking.createdBy === state.currentUserEmail);
+            const canDrag = _isTempDragId(id) ? _tempDragAllowed(id) : (booking && (state.currentUserEmail === ADMIN_EMAIL || booking.createdBy === state.currentUserEmail));
             if (!canDrag) {
                 e.preventDefault();
                 return;
@@ -4218,6 +4226,51 @@
             moveBookingToDate(id, newDate);
         }
 
+        // ─── نقل حجز مؤقت بالسحب والإفلات ───────────────────────────────
+        // بيغيّر اليوم المسحوب بس جوه dates في tempBookings/<id> (نفس منطق الحجز العادي متعدد الأيام: كل يوم بيتنقل لوحده).
+        // مفيش أي لمس لـ bookings ولا logs ولا meta/updatedAt ولا سجل التراجع/الإعادة، ومفيش إشعار أندرويد.
+        function _isTempDragId(id) { return typeof id === 'string' && id.indexOf('temp:') === 0; }
+        function _parseTempDragId(token) {
+            const s = String(token).slice(5);
+            const i = s.lastIndexOf('@');
+            return i < 0 ? null : { id: s.slice(0, i), date: s.slice(i + 1) };
+        }
+        function _tempDragAllowed(token) {
+            const p = _parseTempDragId(token);
+            const t = p && TEMP_BOOKINGS[p.id];
+            return !!t && tempIsHeld(t) && canManageTemp(t);
+        }
+        function moveTempHoldToDate(token, newDate, _confirmed) {
+            const p = _parseTempDragId(token);
+            const t = p && TEMP_BOOKINGS[p.id];
+            if (!t || !tempIsHeld(t)) return;
+            if (!canManageTemp(t)) { showToast('عذراً، يمكنك نقل حجوزاتك المؤقتة الخاصة فقط.', 'error'); return; }
+            const oldDate = p.date;
+            const dates = tempDatesOf(t);
+            if (dates.indexOf(oldDate) === -1 || oldDate === newDate) return;
+            const isAdm = state.currentUserEmail === ADMIN_EMAIL;
+            if (!isAdm && isPastDateStr(oldDate)) { showToast('عذراً، هذا حجز في يوم منصرم، ولا يمكن نقله إلا من قبل الأدمن.', 'error'); return; }
+            if (isPastDateStr(newDate)) { showToast('لا يمكن نقل حجوزات إلى الأيام المنصرمة.', 'error'); return; }
+            if (dates.indexOf(newDate) !== -1) { showToast('الحجز المؤقت موجود بالفعل في هذا اليوم.', 'error'); return; }
+            const why = _tempDayClash(t.hallId, newDate, t.id);
+            if (why) { showToast('عذراً، لا يمكن النقل إلى ' + newDate.split('-').reverse().join('/') + ' — ' + why + '.', 'error'); return; }
+            const newDates = dates.filter(d => d !== oldDate).concat(newDate).sort();
+            if (diffDaysDateStr(newDates[0], newDates[newDates.length - 1]) > TEMP_MAX_DAYS) { showToast('أقصى مدة للحجز المؤقت ' + TEMP_MAX_DAYS + ' يوم.', 'error'); return; }
+
+            if (!_confirmed) {
+                showMoveConfirmModal({ companyName: (t.company || '') + ' — حجز مؤقت', hallName: tempHallName(t), startDate: oldDate }, newDate,
+                    () => moveTempHoldToDate(token, newDate, true));
+                return;
+            }
+            db.ref('tempBookings/' + t.id).update({
+                dates: newDates, updatedBy: state.currentUserEmail, updatedAt: new Date().toISOString()
+            }).then(() => {
+                showToast('تم نقل الحجز المؤقت - ' + (t.company || '') + ' - من ' + oldDate.split('-').reverse().join('/') + ' إلى ' + newDate.split('-').reverse().join('/'), 'success', newDate);
+            }).catch(err => {
+                showToast('تعذر نقل الحجز المؤقت: ' + (err && err.message || ''), 'error');
+            });
+        }
+
         // ─── نافذة تأكيد نقل الحجز ──────────────────────────────────────
         function showMoveConfirmModal(booking, newDate, onConfirm) {
             const old = document.getElementById('moveConfirmModal');
@@ -4252,6 +4305,7 @@
         }
 
         function moveBookingToDate(id, newDate, _skipHistory, _confirmed) {
+            if (_isTempDragId(id)) { moveTempHoldToDate(id, newDate); return; }
             const booking = state.bookings.find(b => b.id === id);
             if (!booking) return;
 
@@ -4448,7 +4502,7 @@
 
         function handleBookingTouchStart(e, id) {
             const booking = state.bookings.find(b => b.id === id);
-            const canDrag = booking && (state.currentUserEmail === ADMIN_EMAIL || booking.createdBy === state.currentUserEmail);
+            const canDrag = _isTempDragId(id) ? _tempDragAllowed(id) : (booking && (state.currentUserEmail === ADMIN_EMAIL || booking.createdBy === state.currentUserEmail));
             if (!canDrag) return;
 
             const touch = e.touches[0];
