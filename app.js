@@ -1064,7 +1064,7 @@
             return `<div class="booking-tag temp-hold-tag" style="--hc:${hallDotColor(t.hallId)};"
                          title="${escapeHtml(tempHallName(t))}: ${name} — حجز مؤقت${canManageTemp(t) ? ' (اسحب لنقله ليوم آخر)' : ''}"
                          ${tempDragAttrs(t, dateStr)}
-                         onclick="event.stopPropagation(); openTempModal({date:'${dateStr}', focus:'${escapeHtml(t.id)}'})">
+                         onclick="if(!isMobileCalendar()){event.stopPropagation(); openTempModal({date:'${dateStr}', focus:'${escapeHtml(t.id)}'})}">
                         <span>⏳ ${name}</span>
                     </div>`;
         }
