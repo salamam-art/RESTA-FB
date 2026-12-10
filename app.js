@@ -1306,10 +1306,15 @@
                         </div>
                         <button type="button" onclick="closeTempModal()" class="shrink-0 w-9 h-9 rounded-full bg-slate-100 text-slate-500 font-black">✕</button>
                     </div>
+                    ${canAdd ? `<div class="px-5 pb-2 flex flex-wrap items-center gap-1.5">
+                        ${opts.date ? `<button type="button" onclick="closeTempModal(); openNewBookingForDate('${opts.date}')" class="flex items-center gap-1 bg-[#6E1418] text-white text-xs font-black rounded-lg px-2.5 py-1 hover:opacity-90 transition">حجز جديد</button>
+                        <button type="button" onclick="closeTempModal(); openPhotoshootModal({date:'${opts.date}'})" class="flex items-center gap-1 bg-pink-50 text-pink-700 border border-pink-200 text-xs font-black rounded-lg px-2.5 py-1 hover:bg-pink-100 transition">📷 فوتوسيشن</button>` : ''}
+                        <button type="button" onclick="openTempHoldEditor(${addDate})" class="flex items-center gap-1 bg-amber-50 text-amber-800 border border-amber-200 text-xs font-black rounded-lg px-2.5 py-1 hover:bg-amber-100 transition">⏳ حجز مؤقت</button>
+                    </div>` : ''}
                     <div class="px-5 pb-2 overflow-y-auto flex-1" id="tempHoldBody">
                         ${list.length ? list.map(_tempCardHtml).join('') : '<div class="text-center text-sm font-bold text-slate-400 py-10">لا توجد حجوزات مؤقتة حاليًا</div>'}
                     </div>
-                    ${canAdd ? `<div class="p-5 pt-3"><button type="button" onclick="openTempHoldEditor(${addDate})" class="w-full bg-[#6E1418] text-white font-black py-3 rounded-xl">+ حجز مؤقت جديد</button></div>` : '<div class="pb-3"></div>'}
+                    <div class="pb-3"></div>
                 </div>`;
             if (opts.focus && !wrap._focused) {
                 wrap._focused = true;
@@ -5018,9 +5023,9 @@
                 const availableCount = HALLS.filter(h => !fullDayBookedHallIds.includes(h.id)).length;
                 actionsEl.innerHTML = (availableCount > 0 && !isGuest() && (state.currentUserEmail === ADMIN_EMAIL || !isPastDateStr(dateStr))) ? `
                     <button onclick="openNewBookingForDate('${dateStr}')"
-                        class="flex items-center gap-2 bg-white/10 hover:bg-[#A88A45]/30 border border-white/20 rounded-xl px-3 py-2 text-sm font-bold transition-all duration-200"
+                        class="flex items-center gap-1.5 bg-white/10 hover:bg-[#A88A45]/30 border border-white/20 rounded-lg px-2.5 py-1 text-xs font-bold transition-all duration-200"
                         title="إضافة حجز جديد لهذا اليوم">
-                        <i data-lucide="calendar-plus" class="w-4 h-4 text-[#A88A45]"></i>
+                        <i data-lucide="calendar-plus" class="w-3.5 h-3.5 text-[#A88A45]"></i>
                         <span class="hidden sm:inline text-white">حجز جديد</span>
                     </button>
                 ` : '';
@@ -5029,7 +5034,7 @@
             if (actionsEl && state.view === 'dashboard' && !isGuest() && (state.currentUserEmail === ADMIN_EMAIL || !isPastDateStr(dateStr))) {
                 actionsEl.insertAdjacentHTML('beforeend', `
                     <button onclick="openPhotoshootModal({date:'${dateStr}'})"
-                        class="flex items-center gap-2 bg-white/10 hover:bg-pink-400/30 border border-white/20 rounded-xl px-3 py-2 text-sm font-bold transition-all duration-200"
+                        class="flex items-center gap-1.5 bg-white/10 hover:bg-pink-400/30 border border-white/20 rounded-lg px-2.5 py-1 text-xs font-bold transition-all duration-200"
                         title="إضافة حجز فوتوسيشن لهذا اليوم">
                         <span>📷</span><span class="hidden sm:inline text-white">فوتوسيشن</span>
                     </button>`);
@@ -5040,7 +5045,7 @@
                 const _thHall = (state.view !== 'dashboard' && state.selectedHall) ? `,hallId:'${state.selectedHall.id}'` : '';
                 actionsEl.insertAdjacentHTML('beforeend', `
                     <button onclick="openTempHoldEditor({date:'${dateStr}'${_thHall}})"
-                        class="flex items-center gap-2 bg-white/10 hover:bg-amber-400/30 border border-white/20 rounded-xl px-3 py-2 text-sm font-bold transition-all duration-200"
+                        class="flex items-center gap-1.5 bg-white/10 hover:bg-amber-400/30 border border-white/20 rounded-lg px-2.5 py-1 text-xs font-bold transition-all duration-200"
                         title="حجز مؤقت لهذا اليوم">
                         <span>⏳</span><span class="hidden sm:inline text-white">حجز مؤقت</span>
                     </button>`);
