@@ -2948,3 +2948,32 @@ html:has(.modal-backdrop:not(.hidden)) { overflow: hidden; }
 @media (min-width: 1024px) {
     html main.max-w-7xl { padding-top: .75rem; }
 }
+
+/* ===== تثبيت (شريط الشهور + أسماء الأيام) تحت الهيدر مع السكرول — كمبيوتر وموبايل =====
+   --hdr-h / --nav-h بتتحسب بـ syncStickyOffsets() في app.js حسب الارتفاع الفعلي */
+/* من غير فراغ فوق: الصفحة والكارت يبدأوا لازقين في الهيدر، فشريط الأيام يثبت من غير "قفزة" */
+html body main.max-w-7xl, html body main { padding-top: 0 !important; }
+html body .dash-main-card { padding-top: 4px !important; }
+html body .dash-cal-nav {
+    position: sticky; top: var(--hdr-h, 0px); z-index: 30;
+    background: #fff; padding-top: 4px; padding-bottom: 6px; margin-bottom: 0 !important;
+    box-shadow: 0 -6px 0 #fff;
+}
+/* أسماء الأيام: مستطيل واضح، وظل أبيض فوقه وتحته يغطي الفراغات فالمربعات ما تسيحش وراه */
+html body .calendar-header-row {
+    position: sticky; top: calc(var(--hdr-h, 0px) + var(--nav-h, 0px)); z-index: 29;
+    background: #F6F2EB; border: 1px solid #D8CCB0; border-radius: 12px;
+    padding: 0 6px; margin-bottom: 6px;
+    box-shadow: 0 -8px 0 #fff, 0 6px 0 #fff;
+}
+html body .calendar-header-row > div { padding: 6px 4px; }
+@media (max-width: 767px) {
+    html body .calendar-header-row { padding: 0 2px; margin-bottom: 4px; border-radius: 8px; box-shadow: 0 -6px 0 #fff, 0 4px 0 #fff; }
+    html body .calendar-header-row > div { padding: 4px 0; }
+}
+html.dark body .dash-cal-nav { background: var(--d-surface); box-shadow: 0 -6px 0 var(--d-surface); }
+html.dark body .calendar-header-row { background: var(--d-surface-2); border-color: rgba(255,255,255,.10); box-shadow: 0 -8px 0 var(--d-surface), 0 6px 0 var(--d-surface); }
+/* الكمبيوتر: لف التقويم كان بيعمل سكرول container فيكسر الـ sticky — نلغيه من 960px (تحتها بيفضل سكرول أفقي) */
+@media (min-width: 960px) {
+    html body .calendar-scroll-wrapper { overflow: visible; }
+}

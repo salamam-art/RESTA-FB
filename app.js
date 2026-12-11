@@ -6872,7 +6872,23 @@ ${pages}
                 </main>
             `;
             if(typeof lucide!=="undefined") refreshIcons('app');
+            syncStickyOffsets();
         }
+        // ارتفاع الهيدر وشريط الشهور (بيتغيروا بين موبايل وكمبيوتر) عشان تثبيت أسماء الأيام تحتهم
+        function syncStickyOffsets() {
+            try {
+                const h = document.querySelector('header.glass-panel');
+                if (!h) return;
+                const nav = document.querySelector('.dash-cal-nav');
+                const hh = Math.round(h.getBoundingClientRect().height);
+                const nh = (nav && nav.offsetParent !== null) ? Math.round(nav.getBoundingClientRect().height) : 0;
+                const st = document.documentElement.style;
+                st.setProperty('--hdr-h', hh + 'px');
+                st.setProperty('--nav-h', nh + 'px');
+            } catch (e) {}
+        }
+        window.addEventListener('resize', syncStickyOffsets);
+        window.addEventListener('load', function () { setTimeout(syncStickyOffsets, 300); });
 
 
         // ═════════ قوائم الهيدر المجمّعة (تصدير / سجلات / أدوات) + نافذة About ═════════
@@ -6885,6 +6901,7 @@ ${pages}
                 exp.push({ action: '_maybeBackupReminder(true)', icon: 'bell-ring', bg: 'bg-indigo-50', color: 'text-indigo-600', label: 'تذكير النسخة الاحتياطية' });
             }
             const rec = [];
+            rec.push({ action: 'toggleBookingsListModal()', icon: 'list-video', bg: 'bg-slate-100', color: 'text-slate-600', label: 'الحجوزات القادمة' });
             rec.push({ action: 'openTempModal({all:true})', icon: 'hourglass', bg: 'bg-amber-50', color: 'text-amber-600', label: 'الحجوزات المؤقتة' });
             rec.push({ action: 'toggleDeletedBookingsModal()', icon: 'trash-2', bg: 'bg-red-50', color: 'text-red-600', label: 'الحجوزات المحذوفة' });
             rec.push({ action: 'toggleEditedBookingsModal()', icon: 'history', bg: 'bg-amber-50', color: 'text-amber-600', label: 'سجل التعديلات' });
@@ -7429,6 +7446,7 @@ ${pages}
 
 
                         <div class="flex items-center gap-1 sm:gap-3 flex-nowrap justify-end">
+                            ${renderHeaderAccountHtml()}
                             ${!isGuest() ? `
                             <button onclick="toggleMenuViewer('set')" class="hdr-mv-btn relative p-1.5 sm:p-2.5 text-slate-500 hover:text-[#6E1418] hover:bg-slate-100 rounded-xl transition-all shrink-0" title="محتويات Set Menus">
                                 <i data-lucide="utensils-crossed" class="w-[18px] h-[18px] sm:w-5 sm:h-5"></i>
@@ -7908,26 +7926,7 @@ ${pages}
             if (avatarOn) ensureAvatarListener();
 
             return `
-                <div class="flex md:gap-3">
-                <div class="flex-1 min-w-0 flex items-center gap-2 bg-white border border-slate-200 rounded-xl md:rounded-2xl px-3 py-1.5 md:px-4 md:py-2.5 shadow-sm">
-                    <span id="accountAvatar" ${avatarOn ? 'onclick="pickAccountAvatar()" role="button" title="تغيير صورة الحساب"' : ''} class="w-6 h-6 md:w-8 md:h-8 ${avatarOn ? 'rounded-full overflow-hidden cursor-pointer ring-1 ring-[#A88A45]/50' : 'rounded-lg'} bg-[#6E1418]/10 text-[#6E1418] flex items-center justify-center shrink-0 transition-opacity">
-                        ${accountAvatarInner()}
-                    </span>
-                    <div class="min-w-0 flex-1">
-                        <div class="text-[9px] md:text-[10px] font-bold text-slate-400 leading-tight">مسجّل الدخول بحساب</div>
-                        <div dir="ltr" class="text-xs md:text-sm font-black text-[#6E1418] truncate text-right">${escapeHtml(accountLabel)}</div>
-                    </div>
-                </div>
-
-                <button onclick="toggleBookingsListModal()" class="shrink-0 md:shrink md:w-auto md:flex-1 md:min-w-0 bg-white border border-slate-200 text-slate-700 p-2 md:p-4 rounded-xl md:rounded-2xl shadow-sm hover:shadow-md hover:border-[#A88A45] hover:text-[#6E1418] transition-all flex items-center justify-center gap-2 md:gap-3 font-bold text-sm md:text-lg group">
-                    <i data-lucide="list-video" class="w-4 h-4 md:w-6 md:h-6 text-slate-400 group-hover:text-[#A88A45] transition-colors"></i>
-                    <span class="md:hidden">الحجوزات القادمة</span>
-                    <span class="hidden md:inline">عرض جدول الحجوزات القادمة بالتفصيل</span>
-                    <i data-lucide="arrow-left" class="hidden md:block w-4 h-4 ml-auto opacity-0 group-hover:opacity-100 group-hover:-translate-x-2 transition-all"></i>
-                </button>
-                </div>
-
-                <div class="bg-white rounded-2xl md:rounded-[2rem] shadow-sm border border-slate-200 p-1.5 md:p-8">
+                <div class="dash-main-card bg-white rounded-2xl md:rounded-[2rem] shadow-sm border border-slate-200 p-1.5 md:p-8">
                     <div class="dash-cal-nav relative flex flex-row flex-nowrap items-center justify-center mb-1.5 md:mb-3 gap-1 md:gap-3">
                         <div class="flex shrink-0 bg-slate-50 border border-slate-200 rounded-lg p-0.5 shadow-sm">
                             <button onclick="${isWeekMode() ? 'changeWeek(-1)' : 'changeMonth(-1)'}" ${isWeekMode() ? '' : `ondragover="handleMonthNavDragOver(event, -1)" ondragleave="handleMonthNavDragLeave(event)"`} data-month-nav="-1" class="p-1 hover:bg-white rounded-lg shadow-sm hover:shadow text-slate-600 hover:text-[#6E1418] transition-all"><i data-lucide="chevron-right" class="w-4 h-4"></i></button>
@@ -8356,6 +8355,24 @@ ${pages}
         function updateAccountAvatarDom() {
             const el = document.getElementById('accountAvatar');
             if (el) el.innerHTML = accountAvatarInner();
+            const hel = document.getElementById('hdrAccountAvatar');
+            if (hel) hel.innerHTML = accountAvatarInner();
+        }
+        // أول اسم المستخدم (من الإيميل) للعرض تحت الصورة في الهيدر
+        function accountFirstName() {
+            if (isGuest()) return getGuestName() || 'زائر';
+            const local = String(state.currentUserEmail || '').split('@')[0] || '';
+            const first = local.split(/[._\-+0-9]+/)[0] || local;
+            return first ? first.charAt(0).toUpperCase() + first.slice(1) : 'زائر';
+        }
+        // صورة المستخدم + أول اسمه في الهيدر (كمبيوتر وموبايل)
+        function renderHeaderAccountHtml() {
+            const on = avatarEnabled();
+            const label = isGuest() ? (getGuestName() ? 'زائر: ' + getGuestName() : 'زائر') : (state.currentUserEmail || 'زائر');
+            return `<div class="flex flex-col items-center justify-center gap-0.5 shrink-0 px-1" style="color:#fff" title="${escapeHtml(label)}">
+                        <span id="hdrAccountAvatar" ${on ? 'onclick="pickAccountAvatar()" role="button" title="تغيير صورة الحساب"' : ''} class="w-8 h-8 ${on ? 'rounded-full overflow-hidden cursor-pointer ring-1 ring-white/70' : 'rounded-lg'} bg-white/20 flex items-center justify-center shrink-0">${accountAvatarInner()}</span>
+                        <span class="hidden sm:block text-[11px] font-black leading-none max-w-[72px] truncate">${escapeHtml(accountFirstName())}</span>
+                    </div>`;
         }
         // مزامنة صورة الحساب بين الأجهزة (اشتراك واحد لكل مستخدم)
         function ensureAvatarListener() {
