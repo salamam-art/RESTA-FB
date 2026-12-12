@@ -7214,9 +7214,13 @@ ${pages}
                         <i data-lucide="chevron-down" class="w-4 h-4 hdr-acc-chev"></i>
                     </button>
                     <div class="hdr-acc-body hidden" id="hdrAcc_games">${games.map(g => `<a href="${g.url}" target="_blank" rel="noopener" onclick="closeHdrMenus()"><span class="w-8 h-8 rounded-lg ${g.bg} flex items-center justify-center shrink-0"><i data-lucide="${g.icon}" class="w-4 h-4 ${g.color}"></i></span>${g.label}</a>`).join('')}</div>`;
+            // محتويات Set Menus وباقات الأفراح: على الموبايل مكانهم هنا بدل أيقونات الهيدر
+            const mvSet = { action: "toggleMenuViewer('set')", icon: 'utensils-crossed', bg: 'bg-amber-50', color: 'text-amber-600', label: 'محتويات Set Menus' };
+            const mvWed = { action: "toggleMenuViewer('wedding')", icon: 'cake', bg: 'bg-pink-50', color: 'text-[#6E1418]', label: 'محتويات باقات الأفراح' };
             return acc('export', 'download', 'تصدير ونسخ احتياطي', m.exp)
                  + acc('records', 'folder-open', 'السجلات والأرشيف', m.rec)
                  + acc('tools', 'wrench', 'الأدوات والإدارة', m.tools)
+                 + _hdrItemHtml(mvSet) + _hdrItemHtml(mvWed)
                  + gamesHtml
                  + _hdrItemHtml(theme) + (bio ? _hdrItemHtml(bio) : '') + _hdrItemHtml(about);
         }
@@ -7694,10 +7698,10 @@ ${pages}
                         <div class="flex items-center gap-1 sm:gap-3 flex-nowrap justify-end">
                             ${renderHeaderAccountHtml()}
                             ${!isGuest() ? `
-                            <button onclick="toggleMenuViewer('set')" class="hdr-mv-btn relative p-1.5 sm:p-2.5 text-slate-500 hover:text-[#6E1418] hover:bg-slate-100 rounded-xl transition-all shrink-0" title="محتويات Set Menus">
+                            <button onclick="toggleMenuViewer('set')" class="hdr-mv-btn sm:inline-block relative p-1.5 sm:p-2.5 text-slate-500 hover:text-[#6E1418] hover:bg-slate-100 rounded-xl transition-all shrink-0" title="محتويات Set Menus">
                                 <i data-lucide="utensils-crossed" class="w-[18px] h-[18px] sm:w-5 sm:h-5"></i>
                             </button>
-                            <button onclick="toggleMenuViewer('wedding')" class="hdr-mv-btn relative p-1.5 sm:p-2.5 text-slate-500 hover:text-[#6E1418] hover:bg-slate-100 rounded-xl transition-all shrink-0" title="محتويات باقات الأفراح">
+                            <button onclick="toggleMenuViewer('wedding')" class="hdr-mv-btn sm:inline-block relative p-1.5 sm:p-2.5 text-slate-500 hover:text-[#6E1418] hover:bg-slate-100 rounded-xl transition-all shrink-0" title="محتويات باقات الأفراح">
                                 <i data-lucide="cake" class="w-[18px] h-[18px] sm:w-5 sm:h-5"></i>
                             </button>
                             <div class="flex items-center bg-slate-100 rounded-xl p-0.5 gap-0.5 shrink-0">
@@ -7715,10 +7719,10 @@ ${pages}
                                 ${_unreadNotifCount() > 0 ? '<span class="notif-count-badge absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-[#6E1418] text-white text-[10px] font-black flex items-center justify-center leading-none">' + _unreadNotifCount() + '</span>' : ''}
                             </button>
                             ` : `
-                            <button onclick="toggleMenuViewer('set')" class="hdr-mv-btn relative p-1.5 sm:p-2.5 text-slate-500 hover:text-[#6E1418] hover:bg-slate-100 rounded-xl transition-all shrink-0" title="محتويات Set Menus">
+                            <button onclick="toggleMenuViewer('set')" class="hdr-mv-btn sm:inline-block relative p-1.5 sm:p-2.5 text-slate-500 hover:text-[#6E1418] hover:bg-slate-100 rounded-xl transition-all shrink-0" title="محتويات Set Menus">
                                 <i data-lucide="utensils-crossed" class="w-[18px] h-[18px] sm:w-5 sm:h-5"></i>
                             </button>
-                            <button onclick="toggleMenuViewer('wedding')" class="hdr-mv-btn relative p-1.5 sm:p-2.5 text-slate-500 hover:text-[#6E1418] hover:bg-slate-100 rounded-xl transition-all shrink-0" title="محتويات باقات الأفراح">
+                            <button onclick="toggleMenuViewer('wedding')" class="hdr-mv-btn sm:inline-block relative p-1.5 sm:p-2.5 text-slate-500 hover:text-[#6E1418] hover:bg-slate-100 rounded-xl transition-all shrink-0" title="محتويات باقات الأفراح">
                                 <i data-lucide="cake" class="w-[18px] h-[18px] sm:w-5 sm:h-5"></i>
                             </button>
                             ${renderGcHeaderBtnHtml()}
