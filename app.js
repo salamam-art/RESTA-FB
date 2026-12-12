@@ -2103,6 +2103,7 @@
             startPresence();      // تسجيل أني متصل الآن
             startOnlineWatch();   // متابعة قائمة المتصلين (كل الموظفين)
             startChat();          // الشات (الموظفين فقط)
+            startGroupChat();     // الشات العام (الموظفين + الزائرين)
         }
 
         function teardownRealtimeSync() {
@@ -2588,6 +2589,7 @@
 
         function renderChatList() {
             if (!_chatModalOpen()) return;
+            if (_gcOpen) return;   // الشات العام مفتوح: ما نلمسش العنوان
             _updateChatSubtitle();
             if (_chatPeer) return;
             const pane = document.getElementById('chatListPane');
@@ -2635,6 +2637,7 @@
             if (!modal) return;
             if (!_chatMe) { showToast('الشات غير متاح الآن — تأكد من الاتصال بالإنترنت', 'error'); return; }
             if (modal.classList.contains('hidden')) {
+                _gcOpen = false; _gcDetachConv();
                 modal.classList.remove('hidden');
                 closeChatConversation();
                 if (typeof lucide !== 'undefined') refreshIcons('chatModal');
@@ -2734,6 +2737,7 @@
         }
 
         async function sendChatMessage() {
+            if (_gcOpen) return sendGroupMessage();   // الشات العام
             if (!_chatMe || !_chatPeer) return;
             const input = document.getElementById('chatInput');
             if (!input) return;
@@ -2753,6 +2757,238 @@
                 await db.ref().update(updates);
             } catch (err) {
                 console.warn('chat send failed:', err && err.code);
+                input.value = text;
+                showToast('تعذّر إرسال الرسالة', 'error');
+            }
+        }
+
+        // ─── الشات العام (كل المستخدمين + الزائرين) ───────────────────────
+        // groupChat/<msgId> = {from, text, ts[, name للزائر]} — from = مفتاح الإيميل أو g_<uid> للزائر
+        // الكل بيمسح رسالته هو بس، والأدمن بيمسح أي رسالة (القواعد بتفرض ده من السيرفر)
+        // إشعارات الموبايل: Cloud Function منفصلة (notifyGroupChat) — مفيهاش أي كود تاني من الإشعارات الحالية
+        var _gcOpen = false, _gcConvQuery = null, _gcAddH = null, _gcRemH = null, _gcLastDay = '';
+        var _gcWatchQ = null, _gcWatchH = null, _gcInit = false, _gcMsgs = [], _gcLastKey = '';
+        var _gcSeenTs = 0, _gcReadTimer = null, _gcRetryT = null, _gcRetries = 0;
+
+        function _gcIdentity() {
+            if (!state.isLoggedIn) return null;
+            if (isGuest()) {
+                const u = auth.currentUser;
+                if (!u) return null;
+                return { key: 'g_' + u.uid, name: String(getGuestName() || 'زائر').slice(0, 30), guest: true };
+            }
+            if (!state.currentUserEmail) return null;
+            return { key: emailKey(state.currentUserEmail), name: '', guest: false };
+        }
+        function _gcReadStoreKey(k) { return 'gc_read_ts:' + k; }
+        function _gcReadTs(k) { try { return Number(localStorage.getItem(_gcReadStoreKey(k))) || 0; } catch (e) { return 0; } }
+        function _gcDisplayName(m) {
+            const f = String((m && m.from) || '');
+            if (f.indexOf('g_') === 0) return (m && m.name ? String(m.name).slice(0, 30) : 'زائر') + ' (زائر)';
+            const local = _chatKeyToEmail(f).split('@')[0] || '';
+            const first = local.split(/[._\-+0-9]+/)[0] || local;
+            return first ? first.charAt(0).toUpperCase() + first.slice(1) : 'مستخدم';
+        }
+        function _gcViewing() { return _gcOpen && _chatModalOpen() && document.visibilityState === 'visible'; }
+        function _gcUnreadCount() {
+            const id = _gcIdentity();
+            if (!id || _gcViewing()) return 0;
+            const rt = _gcReadTs(id.key);
+            return _gcMsgs.filter(m => m.from !== id.key && (m.ts || 0) > rt).length;
+        }
+        function updateGcBadge() {
+            const b = document.getElementById('gcBadge');
+            if (!b) return;
+            const n = _gcUnreadCount();
+            b.textContent = n > 9 ? '9+' : String(n);
+            b.classList.toggle('hidden', n === 0);
+        }
+        function _gcMarkRead(ts) {
+            if (ts && ts > _gcSeenTs) _gcSeenTs = ts;
+            clearTimeout(_gcReadTimer);
+            _gcReadTimer = setTimeout(() => {
+                const id = _gcIdentity();
+                if (!id || !_gcViewing() || !_gcSeenTs) return;
+                try { localStorage.setItem(_gcReadStoreKey(id.key), String(_gcSeenTs)); } catch (e) {}
+                updateGcBadge();
+            }, 300);
+        }
+
+        function startGroupChat() {
+            stopGroupChat();
+            if (!CLOUD_ENABLED || !state.isLoggedIn) return;
+            const id = _gcIdentity();
+            if (!id) {
+                // الزائر: جلسة Firebase ممكن تتأخر لحظات بعد فتح التطبيق
+                if (isGuest() && _gcRetries++ < 8) _gcRetryT = setTimeout(startGroupChat, 1500);
+                return;
+            }
+            _gcRetries = 0; _gcInit = false; _gcMsgs = []; _gcLastKey = '';
+            _gcWatchQ = db.ref('groupChat').orderByKey().limitToLast(50);
+            _gcWatchH = (snap) => {
+                const arr = [];
+                snap.forEach(c => { const v = c.val(); if (v) arr.push(Object.assign({ _k: c.key }, v)); });
+                const prevLast = _gcLastKey;
+                _gcMsgs = arr;
+                const last = arr[arr.length - 1];
+                _gcLastKey = last ? last._k : '';
+                if (_gcInit && last && last._k !== prevLast && last.from !== id.key && !_gcViewing()) {
+                    showToast('💬 ' + _gcDisplayName(last) + ': ' + String(last.text || '').slice(0, 60), 'success');
+                }
+                _gcInit = true;
+                if (last && _gcViewing()) _gcMarkRead(last.ts || 0);
+                updateGcBadge();
+            };
+            _gcWatchQ.on('value', _gcWatchH, err => console.warn('groupChat watch failed:', err && err.code));
+        }
+
+        function stopGroupChat() {
+            clearTimeout(_gcRetryT);
+            if (_gcWatchQ && _gcWatchH) _gcWatchQ.off('value', _gcWatchH);
+            _gcWatchQ = null; _gcWatchH = null;
+            _gcDetachConv();
+            _gcOpen = false; _gcMsgs = []; _gcLastKey = ''; _gcInit = false;
+            clearTimeout(_gcReadTimer);
+            updateGcBadge();
+        }
+
+        function _gcDetachConv() {
+            if (_gcConvQuery) {
+                if (_gcAddH) _gcConvQuery.off('child_added', _gcAddH);
+                if (_gcRemH) _gcConvQuery.off('child_removed', _gcRemH);
+            }
+            _gcConvQuery = null; _gcAddH = null; _gcRemH = null;
+        }
+
+        function openGroupChat() {
+            const id = _gcIdentity();
+            const modal = document.getElementById('chatModal');
+            if (!id || !modal) { showToast('الشات غير متاح الآن — تأكد من الاتصال بالإنترنت', 'error'); return; }
+            _detachChatConversation(); _chatPeer = null; clearTimeout(_chatReadTimer);
+            _gcDetachConv();
+            _gcOpen = true; _gcLastDay = '';
+            modal.classList.remove('hidden');
+            const lp = document.getElementById('chatListPane'), cp = document.getElementById('chatConvPane'),
+                  bb = document.getElementById('chatBackBtn'), t = document.getElementById('chatTitle'),
+                  st = document.getElementById('chatSubtitle'), box = document.getElementById('chatMessages');
+            if (lp) lp.classList.add('hidden');
+            if (cp) cp.classList.remove('hidden');
+            if (bb) bb.classList.add('hidden');
+            if (t) { t.textContent = 'الشات العام'; t.style.direction = ''; }
+            if (st) st.textContent = 'مفتوح لكل المستخدمين والزائرين';
+            if (box) box.innerHTML = '';
+            _gcConvQuery = db.ref('groupChat').orderByKey().limitToLast(100);
+            _gcAddH = (snap) => {
+                const m = snap.val();
+                if (!m) return;
+                _gcAppend(snap.key, m, id);
+                _gcMarkRead(m.ts || 0);
+            };
+            _gcRemH = (snap) => {
+                const b = document.getElementById('chatMessages');
+                const el = b && b.querySelector('[data-mid="' + snap.key + '"]');
+                if (el) el.remove();
+            };
+            _gcConvQuery.on('child_added', _gcAddH, (err) => {
+                console.warn('groupChat listener failed:', err && err.code);
+                showToast('تعذّر تحميل الشات العام', 'error');
+            });
+            _gcConvQuery.on('child_removed', _gcRemH);
+            if (typeof lucide !== 'undefined') refreshIcons('chatModal');
+            updateGcBadge();
+            const inp = document.getElementById('chatInput');
+            if (inp && !window.matchMedia('(pointer: coarse)').matches) setTimeout(() => inp.focus(), 50);
+        }
+
+        // قفل نافذة الشات (عام أو خاص)
+        function closeChatModal() {
+            const modal = document.getElementById('chatModal');
+            if (!modal) return;
+            if (_gcOpen) {
+                _gcDetachConv();
+                _gcOpen = false;
+                modal.classList.add('hidden');
+                updateGcBadge();
+                return;
+            }
+            toggleChatModal();
+        }
+
+        function _gcAppend(key, m, id) {
+            const box = document.getElementById('chatMessages');
+            if (!box || box.querySelector('[data-mid="' + key + '"]')) return;
+            const nearBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 80;
+            const ts = typeof m.ts === 'number' ? m.ts : Date.now();
+            const day = _fmtLogDate(ts);
+            if (day !== _gcLastDay) {
+                _gcLastDay = day;
+                const sep = document.createElement('div');
+                sep.className = 'text-center text-[11px] text-slate-400 py-1';
+                sep.textContent = day;
+                box.appendChild(sep);
+            }
+            const mine = m.from === id.key;
+            const row = document.createElement('div');
+            row.className = 'flex ' + (mine ? 'justify-start' : 'justify-end');
+            row.dataset.mid = key;
+            const bubble = document.createElement('div');
+            bubble.className = 'max-w-[80%] rounded-2xl px-3 py-2 text-sm shadow-sm ' + (mine ? 'text-white' : 'bg-slate-100 text-slate-800');
+            if (mine) bubble.style.backgroundColor = '#6E1418';
+            if (!mine) {
+                const nm = document.createElement('div');
+                nm.className = 'text-[11px] font-black mb-0.5';
+                nm.style.color = '#6E1418';
+                nm.textContent = _gcDisplayName(m);
+                bubble.appendChild(nm);
+            }
+            const txt = document.createElement('div');
+            txt.style.whiteSpace = 'pre-wrap';
+            txt.style.wordBreak = 'break-word';
+            txt.textContent = String(m.text || '');
+            const foot = document.createElement('div');
+            foot.className = 'flex items-center justify-between gap-3 mt-1';
+            const time = document.createElement('span');
+            time.className = 'text-[10px] ' + (mine ? 'text-white/70' : 'text-slate-400');
+            time.textContent = _fmtLogTime(ts);
+            foot.appendChild(time);
+            if (mine || state.currentUserEmail === ADMIN_EMAIL) {
+                const del = document.createElement('button');
+                del.type = 'button';
+                del.className = 'text-[11px] font-bold opacity-80 hover:opacity-100';
+                del.textContent = '🗑';
+                del.title = 'حذف الرسالة';
+                del.onclick = () => {
+                    if (del.dataset.armed !== '1') {
+                        del.dataset.armed = '1';
+                        del.textContent = 'تأكيد الحذف؟';
+                        setTimeout(() => { if (del.isConnected) { del.dataset.armed = ''; del.textContent = '🗑'; } }, 3000);
+                        return;
+                    }
+                    db.ref('groupChat/' + key).remove().catch(() => showToast('تعذّر حذف الرسالة', 'error'));
+                };
+                foot.appendChild(del);
+            }
+            bubble.appendChild(txt);
+            bubble.appendChild(foot);
+            row.appendChild(bubble);
+            box.appendChild(row);
+            if (mine || nearBottom) box.scrollTop = box.scrollHeight;
+        }
+
+        async function sendGroupMessage() {
+            const id = _gcIdentity();
+            if (!id) return;
+            const input = document.getElementById('chatInput');
+            if (!input) return;
+            const text = input.value.trim().slice(0, 500);
+            if (!text) return;
+            const msg = { from: id.key, text: text, ts: firebase.database.ServerValue.TIMESTAMP };
+            if (id.guest) msg.name = id.name;
+            input.value = '';
+            try {
+                await db.ref('groupChat').push().set(msg);
+            } catch (err) {
+                console.warn('group chat send failed:', err && err.code);
                 input.value = text;
                 showToast('تعذّر إرسال الرسالة', 'error');
             }
@@ -3434,6 +3670,7 @@
             if (CLOUD_ENABLED) teardownRealtimeSync();
             stopPresence();
             stopChat();
+            stopGroupChat();
             stopAvatarListener();
             const prevEmail = state.currentUserEmail;
             state.currentUserEmail = '';
@@ -7437,6 +7674,15 @@ ${pages}
                     </div>`;
         }
 
+        // زر الشات العام في الهيدر (للموظفين والزائرين) + شارة الرسائل الجديدة
+        function renderGcHeaderBtnHtml() {
+            const n = _gcUnreadCount();
+            return `<button onclick="openGroupChat()" class="relative p-2 sm:p-2.5 text-slate-500 hover:text-[#6E1418] hover:bg-slate-100 rounded-xl transition-all shrink-0" title="الشات العام">
+                                <i data-lucide="message-circle" class="w-5 h-5"></i>
+                                <span id="gcBadge" class="${n > 0 ? '' : 'hidden '}absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-[#6E1418] text-white text-[10px] font-black flex items-center justify-center leading-none">${n > 9 ? '9+' : n}</span>
+                            </button>`;
+        }
+
         function renderHeader() {
             return `
                 <header class="glass-panel sticky top-0 z-40 border-b border-slate-200 shadow-sm">
@@ -7463,6 +7709,7 @@ ${pages}
                                 </button>
                             </div>
 
+                            ${renderGcHeaderBtnHtml()}
                             <button onclick="toggleNotificationsModal()" class="relative p-2 sm:p-2.5 text-slate-500 hover:text-[#6E1418] hover:bg-slate-100 rounded-xl transition-all shrink-0" title="الإشعارات">
                                 <i data-lucide="bell" class="w-5 h-5"></i>
                                 ${_unreadNotifCount() > 0 ? '<span class="notif-count-badge absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-[#6E1418] text-white text-[10px] font-black flex items-center justify-center leading-none">' + _unreadNotifCount() + '</span>' : ''}
@@ -7474,6 +7721,7 @@ ${pages}
                             <button onclick="toggleMenuViewer('wedding')" class="hdr-mv-btn relative p-1.5 sm:p-2.5 text-slate-500 hover:text-[#6E1418] hover:bg-slate-100 rounded-xl transition-all shrink-0" title="محتويات باقات الأفراح">
                                 <i data-lucide="cake" class="w-[18px] h-[18px] sm:w-5 sm:h-5"></i>
                             </button>
+                            ${renderGcHeaderBtnHtml()}
                             <button onclick="toggleNotificationsModal()" class="relative p-2 sm:p-2.5 text-slate-500 hover:text-[#6E1418] hover:bg-slate-100 rounded-xl transition-all shrink-0" title="الإشعارات">
                                 <i data-lucide="bell" class="w-5 h-5"></i>
                                 ${_unreadNotifCount() > 0 ? '<span class="notif-count-badge absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-[#6E1418] text-white text-[10px] font-black flex items-center justify-center leading-none">' + _unreadNotifCount() + '</span>' : ''}
@@ -12835,6 +13083,19 @@ ${pages}
 
 // ─── فتح الحجز عند الضغط على الإشعار (بيناديها تطبيق الأندرويد) ───
 window.openFromNotification = function (date, bookingId) {
+    // إشعار الشات العام: نفتح الشات أول ما التطبيق يجهز
+    if (String(bookingId) === '__chat') {
+        let tries = 0;
+        const t = setInterval(() => {
+            tries++;
+            const appEl = document.getElementById('app');
+            if (state && state.isLoggedIn && appEl && appEl.style.display !== 'none' && typeof openGroupChat === 'function') {
+                clearInterval(t);
+                openGroupChat();
+            } else if (tries > 240) clearInterval(t);
+        }, 500);
+        return;
+    }
     if (!date && !bookingId) return;
     // لو اتنادت أكتر من مرة (فتح التطبيق + onNewIntent مثلًا) نلغي المحاولة القديمة ونكمل بالأحدث
     if (window.__notifOpenTimer) { clearInterval(window.__notifOpenTimer); window.__notifOpenTimer = null; }

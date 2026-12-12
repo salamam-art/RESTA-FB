@@ -401,7 +401,7 @@
                         <p id="chatSubtitle" class="text-xs text-slate-500 truncate"></p>
                     </div>
                 </div>
-                <button onclick="toggleChatModal()" class="w-10 h-10 shrink-0 flex items-center justify-center bg-slate-50 rounded-full hover:bg-slate-200 transition-colors">
+                <button onclick="closeChatModal()" class="w-10 h-10 shrink-0 flex items-center justify-center bg-slate-50 rounded-full hover:bg-slate-200 transition-colors">
                     <i data-lucide="x" class="w-5 h-5 text-slate-500"></i>
                 </button>
             </div>
@@ -1234,7 +1234,7 @@
         <span id="sync-text" class="text-sm font-bold tracking-wide">جاري المزامنة مع السحابة...</span>
     </div>
 
-    <script src="app.js?v=20261211e"></script>
+    <script src="app.js?v=20261212a"></script>
 
     <!-- Hidden file input for backup restore -->
     <input type="file" id="backupFileInput" accept=".json" class="hidden" onchange="handleBackupFileSelected(event)">
