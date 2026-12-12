@@ -2835,9 +2835,11 @@
                 if (_gcInit && last && last._k !== prevLast && last.from !== id.key && !_gcViewing()) {
                     showToast('💬 ' + _gcDisplayName(last) + ': ' + String(last.text || '').slice(0, 60), 'success');
                 }
+                const firstLoad = !_gcInit;
                 _gcInit = true;
                 if (last && _gcViewing()) _gcMarkRead(last.ts || 0);
                 updateGcBadge();
+                if (firstLoad) _gcAutoOpen();
             };
             _gcWatchQ.on('value', _gcWatchH, err => console.warn('groupChat watch failed:', err && err.code));
         }
@@ -2890,8 +2892,12 @@
                 if (el) el.remove();
             };
             _gcConvQuery.on('child_added', _gcAddH, (err) => {
-                console.warn('groupChat listener failed:', err && err.code);
-                showToast('تعذّر تحميل الشات العام', 'error');
+                // تشخيص: بنعرض كود الخطأ وهوية جلسة Firebase الفعلية عشان نعرف السبب بالظبط (قواعد؟ جلسة؟ قاعدة بيانات تانية؟)
+                const code = (err && err.code) ? String(err.code) : 'unknown';
+                const u = auth.currentUser;
+                const who = u ? ((u.email || '—') + ' / ' + (u.isAnonymous ? 'anonymous' : ((u.providerData && u.providerData[0] && u.providerData[0].providerId) || 'unknown'))) : 'لا توجد جلسة Firebase';
+                console.warn('groupChat listener failed:', code, err && err.message, '| user:', who, '| db:', firebase.app().options.databaseURL);
+                showToast('تعذّر تحميل الشات العام [' + code + ' | ' + who + ']', 'error');
             });
             _gcConvQuery.on('child_removed', _gcRemH);
             if (typeof lucide !== 'undefined') refreshIcons('chatModal');
@@ -13280,3 +13286,23 @@ window.openFromNotification = function (date, bookingId) {
         next();
     };
 })();
+
+        // ─── فتح الشات العام تلقائيًا لو فيه رسالة لسه ما اتقرتش ──────────────
+        // عند فتح التطبيق أو الرجوع له. بعد ما الرسالة تتشاف بتتسجل مقروءة فمش بيفتح تاني.
+        var _gcAutoTimer = null;
+        function _gcAutoOpen() {
+            clearTimeout(_gcAutoTimer);
+            let tries = 0;
+            (function attempt() {
+                if (document.visibilityState !== 'visible' || _chatModalOpen()) return;
+                // لو قفل البصمة ظاهر نستنى لحد ما يتفتح (بحد أقصى دقيقة)
+                if (_biometricLockVisible()) { if (++tries < 120) _gcAutoTimer = setTimeout(attempt, 500); return; }
+                if (_gcUnreadCount() > 0) openGroupChat();
+            })();
+        }
+        document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState !== 'visible') return;
+            // مهلة قصيرة لحد ما الرسائل الجديدة توصل بعد الرجوع من الخلفية
+            clearTimeout(_gcAutoTimer);
+            _gcAutoTimer = setTimeout(_gcAutoOpen, 1200);
+        });
