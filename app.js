@@ -2823,7 +2823,7 @@
                 if (isGuest() && _gcRetries++ < 8) _gcRetryT = setTimeout(startGroupChat, 1500);
                 return;
             }
-            _gcRetries = 0; _gcInit = false; _gcMsgs = []; _gcLastKey = '';
+            _gcRetries = 0; _gcWatchPin(); _gcInit = false; _gcMsgs = []; _gcLastKey = '';
             _gcWatchQ = db.ref('groupChat').orderByKey().limitToLast(50);
             _gcWatchH = (snap) => {
                 const arr = [];
@@ -2833,7 +2833,8 @@
                 const last = arr[arr.length - 1];
                 _gcLastKey = last ? last._k : '';
                 if (_gcInit && last && last._k !== prevLast && last.from !== id.key && !_gcViewing()) {
-                    showToast('💬 ' + _gcDisplayName(last) + ': ' + String(last.text || '').slice(0, 60), 'success');
+                    const label = _gcMentionsMe(last, id) ? '🔔 أشار إليك ' : '💬 ';
+                    showToast(label + _gcDisplayName(last) + ': ' + _gcBody(last.text).slice(0, 60), 'success');
                 }
                 const firstLoad = !_gcInit;
                 _gcInit = true;
@@ -2849,6 +2850,7 @@
             if (_gcWatchQ && _gcWatchH) _gcWatchQ.off('value', _gcWatchH);
             _gcWatchQ = null; _gcWatchH = null;
             _gcDetachConv();
+            _gcUnwatchPin();
             _gcOpen = false; _gcMsgs = []; _gcLastKey = ''; _gcInit = false;
             clearTimeout(_gcReadTimer);
             updateGcBadge();
@@ -2869,6 +2871,11 @@
             _detachChatConversation(); _chatPeer = null; clearTimeout(_chatReadTimer);
             _gcDetachConv();
             _gcOpen = true; _gcLastDay = '';
+            // أول رسالة غير مقروءة (بنحددها قبل ما الفتح يعلّم الرسائل كمقروءة)
+            const readTs = _gcReadTs(id.key);
+            const firstUnread = readTs ? _gcMsgs.find(m => m.from !== id.key && (m.ts || 0) > readTs) : null;
+            _gcDividerKey = firstUnread ? firstUnread._k : '';
+            _gcSetReply(null);
             modal.classList.remove('hidden');
             const lp = document.getElementById('chatListPane'), cp = document.getElementById('chatConvPane'),
                   bb = document.getElementById('chatBackBtn'), t = document.getElementById('chatTitle'),
@@ -2900,6 +2907,11 @@
                 showToast('تعذّر تحميل الشات العام [' + code + ' | ' + who + ']', 'error');
             });
             _gcConvQuery.on('child_removed', _gcRemH);
+            _gcConvQuery.once('value', () => {
+                const d = document.getElementById('gcNewDivider');
+                if (d) d.scrollIntoView({ block: 'start' });
+            }, () => {});
+            _gcRenderPin();
             if (typeof lucide !== 'undefined') refreshIcons('chatModal');
             updateGcBadge();
             const inp = document.getElementById('chatInput');
@@ -2934,6 +2946,13 @@
                 box.appendChild(sep);
             }
             const mine = m.from === id.key;
+            if (key === _gcDividerKey) {
+                const div = document.createElement('div');
+                div.id = 'gcNewDivider';
+                div.className = 'text-center text-[11px] font-black py-1 border-t border-red-300 text-red-600';
+                div.textContent = 'رسائل جديدة';
+                box.appendChild(div);
+            }
             const row = document.createElement('div');
             row.className = 'flex ' + (mine ? 'justify-start' : 'justify-end');
             row.dataset.mid = key;
@@ -2950,13 +2969,17 @@
             const txt = document.createElement('div');
             txt.style.whiteSpace = 'pre-wrap';
             txt.style.wordBreak = 'break-word';
-            txt.textContent = String(m.text || '');
+            _gcFillText(txt, String(m.text || ''), id, mine);
+            if (!mine && _gcMentionsMe(m, id)) bubble.style.boxShadow = '0 0 0 2px #A88A45';
             const foot = document.createElement('div');
             foot.className = 'flex items-center justify-between gap-3 mt-1';
             const time = document.createElement('span');
             time.className = 'text-[10px] ' + (mine ? 'text-white/70' : 'text-slate-400');
             time.textContent = _fmtLogTime(ts);
             foot.appendChild(time);
+            const rep = _gcFootButton('↩ رد', 'رد على الرسالة', () => _gcSetReply(m));
+            foot.appendChild(rep);
+            if (state.currentUserEmail === ADMIN_EMAIL) foot.appendChild(_gcFootButton('📌', 'تثبيت الرسالة', () => _gcPin(key, m)));
             if (mine || state.currentUserEmail === ADMIN_EMAIL) {
                 const del = document.createElement('button');
                 del.type = 'button';
@@ -2970,6 +2993,7 @@
                         setTimeout(() => { if (del.isConnected) { del.dataset.armed = ''; del.textContent = '🗑'; } }, 3000);
                         return;
                     }
+                    if (_gcPinned && _gcPinned.id === key && state.currentUserEmail === ADMIN_EMAIL) db.ref('groupChatPin').remove().catch(() => {});
                     db.ref('groupChat/' + key).remove().catch(() => showToast('تعذّر حذف الرسالة', 'error'));
                 };
                 foot.appendChild(del);
@@ -2986,16 +3010,22 @@
             if (!id) return;
             const input = document.getElementById('chatInput');
             if (!input) return;
-            const text = input.value.trim().slice(0, 500);
-            if (!text) return;
+            const typed = input.value.trim();
+            if (!typed) return;
+            // الرد بيتحفظ سطر أول جوه نص الرسالة، فمش محتاج تغيير في قواعد قاعدة البيانات
+            const reply = _gcReply;
+            const text = reply ? '↩ ' + reply.name + ': ' + reply.snippet + '\n' + typed : typed;
+            if (text.length > 500) { showToast('الرسالة طويلة على الرد، قصّرها شوية', 'error'); return; }
             const msg = { from: id.key, text: text, ts: firebase.database.ServerValue.TIMESTAMP };
             if (id.guest) msg.name = id.name;
             input.value = '';
+            _gcSetReply(null);
             try {
                 await db.ref('groupChat').push().set(msg);
             } catch (err) {
                 console.warn('group chat send failed:', err && err.code);
-                input.value = text;
+                input.value = typed;
+                _gcSetReply(reply);
                 showToast('تعذّر إرسال الرسالة', 'error');
             }
         }
@@ -13306,3 +13336,223 @@ window.openFromNotification = function (date, bookingId) {
             clearTimeout(_gcAutoTimer);
             _gcAutoTimer = setTimeout(_gcAutoOpen, 1200);
         });
+
+        // ─── 😀 لوحة الإيموجي (للشات العام والخاص) ──────────────────────────
+        (function setupChatEmoji() {
+            const input = document.getElementById('chatInput');
+            if (!input || document.getElementById('chatEmojiBtn')) return;
+            const row = input.parentElement;
+
+            const panel = document.createElement('div');
+            panel.className = 'hidden bg-white border-t border-slate-100 p-2 flex flex-wrap justify-center gap-1 overflow-y-auto shrink-0';
+            panel.style.maxHeight = '9rem';
+            '😀 😁 😂 🤣 😊 😍 😘 😎 🤔 😅 😉 🙄 😴 😢 😭 😡 👍 👎 👌 👏 🙏 💪 🤝 ✌️ 👋 ❤️ 💔 🔥 ⭐ 🎉 🎊 🌹 💐 💍 👰 🤵 🎂 ☕ 🍽️ 🏊 🛥️ 📅 ⏰ 📞 📍 💰 ✅ ❌ ⚠️ ❓'.split(' ').forEach(emoji => {
+                const b = document.createElement('button');
+                b.type = 'button';
+                b.textContent = emoji;
+                b.className = 'w-10 h-10 text-2xl rounded-lg hover:bg-slate-100';
+                b.addEventListener('click', () => {
+                    if (input.value.length + emoji.length > input.maxLength) return;
+                    input.setRangeText(emoji, input.selectionStart, input.selectionEnd, 'end');
+                });
+                panel.appendChild(b);
+            });
+
+            const toggle = document.createElement('button');
+            toggle.id = 'chatEmojiBtn';
+            toggle.type = 'button';
+            toggle.title = 'إيموجي';
+            toggle.textContent = '😊';
+            toggle.className = 'w-11 h-11 shrink-0 rounded-xl bg-slate-50 border border-slate-200 text-xl';
+            toggle.addEventListener('click', () => {
+                if (panel.classList.toggle('hidden') === false) input.blur(); // نقفل الكيبورد عشان اللوحة تبان
+            });
+
+            row.insertBefore(toggle, input);
+            row.parentElement.insertBefore(panel, row);
+        })();
+
+        // ─── الشات العام: رد، تثبيت، ربط بحجز، منشن ─────────────────────────
+        var _gcReply = null, _gcPinned = null, _gcPinRef = null, _gcDividerKey = '';
+        const _GC_REPLY_RE = /^↩ ([^\n:]{1,40}): ([^\n]*)\n([\s\S]*)$/;
+        const _GC_BOOKING_RE = /^📅 حجز: (\d{4}-\d{2}-\d{2}) \| (.+)$/;
+
+        function _gcBody(text) { const x = String(text || '').match(_GC_REPLY_RE); return x ? x[3] : String(text || ''); }
+        function _gcPlainName(m) { return _gcDisplayName(m).replace(' (زائر)', ''); }
+        function _gcMyName(id) { return _gcPlainName({ from: id.key, name: id.name }); }
+        function _gcMentionsMe(m, id) {
+            const tag = '@' + _gcMyName(id);
+            return _gcBody(m && m.text).split(tag).slice(1).some(after => !/^[\p{L}\p{N}_]/u.test(after));
+        }
+        function _gcFootButton(label, title, onClick) {
+            const b = document.createElement('button');
+            b.type = 'button';
+            b.className = 'text-[11px] font-bold opacity-80 hover:opacity-100';
+            b.textContent = label;
+            b.title = title;
+            b.onclick = onClick;
+            return b;
+        }
+
+        // عرض نص الرسالة: الاقتباس، كارت الحجز، وتمييز المنشن (كله textContent — بدون HTML)
+        function _gcFillText(el, text, id, mine) {
+            const r = text.match(_GC_REPLY_RE);
+            if (r) {
+                const q = document.createElement('div');
+                q.className = 'text-[11px] rounded-lg px-2 py-1 mb-1 ' + (mine ? 'bg-white/15' : 'bg-white');
+                q.style.borderInlineStart = '3px solid #A88A45';
+                q.textContent = r[1] + ': ' + r[2];
+                el.appendChild(q);
+                text = r[3];
+            }
+            const bk = text.match(_GC_BOOKING_RE);
+            if (bk) {
+                const card = document.createElement('button');
+                card.className = 'block w-full text-start rounded-xl border px-3 py-2 font-bold ' + (mine ? 'border-white/40' : 'bg-white border-slate-200');
+                card.textContent = '📅 ' + bk[1] + ' — ' + bk[2];
+                card.type = 'button';
+                card.onclick = () => _gcOpenBooking(bk[1], bk[2]);
+                el.appendChild(card);
+                return;
+            }
+            text.split(/(@[\p{L}\p{N}_]+)/u).forEach(part => {
+                if (part.charAt(0) !== '@') { el.appendChild(document.createTextNode(part)); return; }
+                const tag = document.createElement('b');
+                tag.textContent = part;
+                if (!mine) tag.style.color = '#6E1418';
+                el.appendChild(tag);
+            });
+        }
+
+        // ── الرد ──
+        function _gcSetReply(m) {
+            const bar = document.getElementById('gcReplyBar');
+            _gcReply = m ? { name: _gcPlainName(m).replace(/[:\n]/g, ' ').slice(0, 40), snippet: _gcBody(m.text).replace(/\s+/g, ' ').slice(0, 60) } : null;
+            if (!bar) return;
+            bar.classList.toggle('hidden', !_gcReply);
+            if (_gcReply) {
+                bar.firstChild.textContent = '↩ ' + _gcReply.name + ': ' + _gcReply.snippet;
+                const inp = document.getElementById('chatInput');
+                if (inp) inp.focus();
+            }
+        }
+
+        // ── التثبيت (للأدمن) ──
+        function _gcPin(key, m) {
+            db.ref('groupChatPin').set({ id: key, from: m.from, name: m.name || '', text: String(m.text || '').slice(0, 500), ts: firebase.database.ServerValue.TIMESTAMP })
+                .then(() => showToast('📌 تم تثبيت الرسالة', 'success'))
+                .catch(() => showToast('تعذّر التثبيت — راجع قواعد Firebase', 'error'));
+        }
+        function _gcWatchPin() {
+            _gcUnwatchPin();
+            _gcPinRef = db.ref('groupChatPin');
+            _gcPinRef.on('value', snap => { _gcPinned = snap.val(); _gcRenderPin(); }, err => console.warn('pin listener failed:', err && err.code));
+        }
+        function _gcUnwatchPin() {
+            if (_gcPinRef) _gcPinRef.off('value');
+            _gcPinRef = null; _gcPinned = null; _gcRenderPin();
+        }
+        function _gcRenderPin() {
+            const bar = document.getElementById('gcPinBar');
+            if (!bar) return;
+            const show = !!(_gcOpen && _gcPinned);
+            bar.classList.toggle('hidden', !show);
+            if (!show) return;
+            bar.firstChild.textContent = '📌 ' + _gcPlainName(_gcPinned) + ': ' + _gcBody(_gcPinned.text);
+            bar.lastChild.classList.toggle('hidden', state.currentUserEmail !== ADMIN_EMAIL);
+        }
+
+        // ── ربط الرسالة بحجز (الزائر = موظف للاطلاع، فبيشوف ويفتح زي الباقي) ──
+        function _gcBookingLabel(b) {
+            const hall = findHall(b.hallId);
+            const client = String(b.companyName || '').replace(/\s+/g, ' ').trim().slice(0, 60);
+            return ((hall && hall.name) || 'حجز') + (b.startTime ? ' ' + b.startTime : '') + (client ? ' — ' + client : '');
+        }
+        function _gcOpenBooking(date, label) {
+            const found = state.bookings.find(b => b.startDate === date && _gcBookingLabel(b) === label)
+                || state.bookings.find(b => b.startDate === date);
+            if (!found) { showToast('الحجز ده مش موجود دلوقتي', 'error'); return; }
+            closeChatModal();
+            const view = state.view;
+            state.view = 'dashboard'; // عشان فلتر القاعة المختارة ما يخفيش الحجز
+            try { showDayDetails(date, found.id); } finally { state.view = view; }
+        }
+
+        (function setupGroupChatTools() {
+            const input = document.getElementById('chatInput');
+            const box = document.getElementById('chatMessages');
+            if (!input || !box || document.getElementById('gcPinBar')) return;
+            const row = input.parentElement, pane = row.parentElement;
+            const make = (tag, cls, text) => { const e = document.createElement(tag); e.className = cls; if (text) e.textContent = text; return e; };
+            const bar = (id, cls, onClose) => {
+                const w = make('div', 'hidden flex items-start gap-2 px-3 py-2 text-xs shrink-0 ' + cls);
+                w.id = id;
+                const t = make('div', 'flex-1 min-w-0 overflow-y-auto');
+                t.style.cssText = 'max-height:3.5rem;white-space:pre-wrap;word-break:break-word';
+                const x = make('button', 'shrink-0 font-black px-2', '✕');
+                x.type = 'button';
+                x.onclick = onClose;
+                w.append(t, x);
+                return w;
+            };
+            pane.insertBefore(bar('gcPinBar', 'bg-amber-50 text-slate-800 border-b border-amber-200',
+                () => db.ref('groupChatPin').remove().catch(() => showToast('تعذّر إلغاء التثبيت', 'error'))), box);
+            pane.insertBefore(bar('gcReplyBar', 'bg-slate-100 text-slate-700', () => _gcSetReply(null)), row);
+
+            // قائمة الاختيار (للحجوزات وللمنشن)
+            const list = make('div', 'hidden overflow-y-auto shrink-0 bg-white border-t border-slate-100');
+            list.style.maxHeight = '10rem';
+            pane.insertBefore(list, row);
+            const showList = (items) => {
+                list.textContent = '';
+                items.forEach(([label, pick]) => {
+                    const b = make('button', 'block w-full text-start px-3 py-2 text-sm text-slate-800 hover:bg-slate-100', label);
+                    b.type = 'button';
+                    b.onclick = () => { list.classList.add('hidden'); pick(); };
+                    list.appendChild(b);
+                });
+                list.classList.toggle('hidden', !items.length);
+            };
+
+            const bookingBtn = make('button', 'w-11 h-11 shrink-0 rounded-xl bg-slate-50 border border-slate-200 text-xl', '📅');
+            bookingBtn.type = 'button';
+            bookingBtn.title = 'إرفاق حجز';
+            bookingBtn.onclick = () => {
+                if (!list.classList.contains('hidden')) { list.classList.add('hidden'); return; }
+                const now = new Date();
+                const today = new Date(now - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+                const upcoming = state.bookings.filter(b => b.startDate >= today)
+                    .sort((a, b) => (a.startDate + (a.startTime || '')).localeCompare(b.startDate + (b.startTime || '')))
+                    .slice(0, 40);
+                if (!upcoming.length) { showToast('مفيش حجوزات قادمة', 'error'); return; }
+                showList(upcoming.map(b => [b.startDate + ' — ' + _gcBookingLabel(b), () => {
+                    const draft = input.value;
+                    input.value = '📅 حجز: ' + b.startDate + ' | ' + _gcBookingLabel(b);
+                    sendGroupMessage();
+                    input.value = draft;
+                }]));
+            };
+            row.insertBefore(bookingBtn, input);
+
+            // اقتراح الأسماء بعد كتابة @
+            input.addEventListener('input', () => {
+                const before = input.value.slice(0, input.selectionStart);
+                const at = _gcOpen && before.match(/@([\p{L}\p{N}_]*)$/u);
+                if (!at) { list.classList.add('hidden'); return; }
+                const id = _gcIdentity();
+                const names = [...new Set(_gcMsgs.filter(m => !id || m.from !== id.key).map(_gcPlainName))]
+                    .filter(n => /^[\p{L}\p{N}_]+$/u.test(n) && n.toLowerCase().startsWith(at[1].toLowerCase()));
+                showList(names.map(n => ['@' + n, () => {
+                    input.setRangeText('@' + n + ' ', before.length - at[0].length, before.length, 'end');
+                    input.focus();
+                }]));
+            });
+
+            // زر الحجز للشات العام بس، وتنضيف الأشرطة في الشات الخاص
+            new MutationObserver(() => {
+                bookingBtn.classList.toggle('hidden', !_gcOpen);
+                list.classList.add('hidden');
+                if (!_gcOpen) _gcSetReply(null);
+                _gcRenderPin();
+            }).observe(document.getElementById('chatTitle'), { childList: true });
+        })();
