@@ -1861,9 +1861,25 @@
                 const newIds    = new Set(finalBookings.map(b => String(b.id)));
                 const pendingDelSet = new Set(pendingDels.map(String));
 
+                // الحجز متعدد الأيام (كل يوم سجل مستقل بنفس الـ groupId) = إشعار واحد للحجز مش إشعار لكل يوم (عرض فقط)
+                const _newGroupDays = new Map();
                 finalBookings.forEach(b => {
                     if (!prevIds.has(String(b.id)) && !dirtyBookings.find(d => String(d.id) === String(b.id))) {
+                        const _gk = String(b.groupId || String(b.id).split('_d')[0]);
+                        if (!_newGroupDays.has(_gk)) _newGroupDays.set(_gk, []);
+                        _newGroupDays.get(_gk).push(b);
+                    }
+                });
+                _newGroupDays.forEach(_gDays => {
+                    _gDays.sort((x, y) => String(x.startDate || '').localeCompare(String(y.startDate || '')));
+                    const b = _gDays[0];
+                    {
                         if (_isArchiveSuppressed(b)) return; // أرشفة/استعادة شهر كامل: إشعار واحد للشهر بدل إشعار لكل حجز
+                        const _fdN = d => d ? d.split('-').reverse().join('/') : '';
+                        const _lastDay = _gDays[_gDays.length - 1].startDate;
+                        const _dateTxt = (_gDays.length > 1 && _lastDay && _lastDay !== b.startDate)
+                            ? `من ${_fdN(b.startDate)} إلى ${_fdN(_lastDay)}`
+                            : `بتاريخ ${_fdN(b.startDate)}`;
                         let _addedByEmail = b.createdBy || '';
                         if (!_addedByEmail) {
                             // لو الحجز لأي سبب من غير createdBy، ندور على أقرب سجل "إضافة/تعديل" مطابق بنفس رقم الحجز أو التاريخ
@@ -1876,8 +1892,8 @@
                             _addedByEmail = (_addLogMatch && _addLogMatch.user) || '';
                         }
                         const _addedByName = (_addedByEmail.split('@')[0]) || 'مستخدم آخر';
-                        addNotification(`حجز جديد من ${_addedByName}: ${b.companyName} - بتاريخ ${b.startDate ? b.startDate.split('-').reverse().join('/') : ''}`, 'add', b.startDate);
-                        showToast(`حجز جديد من ${_addedByName} - ${b.companyName} - بتاريخ ${b.startDate ? b.startDate.split('-').reverse().join('/') : ''}`, 'success', b.startDate);
+                        addNotification(`حجز جديد من ${_addedByName}: ${b.companyName} - ${_dateTxt}`, 'add', b.startDate);
+                        showToast(`حجز جديد من ${_addedByName} - ${b.companyName} - ${_dateTxt}`, 'success', b.startDate);
                     }
                 });
                 state.bookings.filter(b => !b._isDirty).forEach(b => {
