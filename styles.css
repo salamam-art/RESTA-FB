@@ -1149,6 +1149,17 @@ html.touch-edge-right::after { right: 0; background: linear-gradient(to left, rg
 /* ===================== لمسات جمالية للكاليندر ===================== */
 /* الأيام اللي عدّت تبقى أخف */
 .day-cell.past-day:not(.selected-day):not(.drag-over) { opacity: 0.55; }
+/* تظليل خفيف بخطوط مائلة للأيام اللي عدّت (شبكة الشهر + عرض الأسبوع) */
+.day-cell.past-day,
+.week-day.past-day,
+.week-day.past-day .week-day-head {
+    background-image: repeating-linear-gradient(135deg, rgba(110, 90, 60, 0.13) 0, rgba(110, 90, 60, 0.13) 2px, transparent 2px, transparent 9px);
+}
+html.dark .day-cell.past-day,
+html.dark .week-day.past-day,
+html.dark .week-day.past-day .week-day-head {
+    background-image: repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.09) 0, rgba(255, 255, 255, 0.09) 2px, transparent 2px, transparent 9px);
+}
 
 /* عرض الأسبوع (موبايل): قائمة رأسية سبت → جمعة */
 .week-day { background: #fff; border: 1.5px solid #D8CCB0; border-radius: 16px; overflow: hidden; box-shadow: 0 1px 4px rgba(60, 40, 20, 0.10); }
