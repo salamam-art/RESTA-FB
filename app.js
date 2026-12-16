@@ -5895,9 +5895,9 @@
                     const pAc = otherMenuAc(m);
                     const pricingHtml = (guests > 0 || price > 0) ? `<div class="menu-notes" style="background:#fdf6f2;border-color:#A88A45;color:#6E1418;">${guests} فرد × ${fmtEGP(price)} = ${fmtEGP(total - otherMenuAcTotal(m))}</div>` : '';
                     const acPrintHtml = pAc.length ? `<div class="menu-notes" style="background:#fdf6f2;border-color:#A88A45;color:#000;">
-                        <div style="font-weight:900;color:#6E1418;">ألاكارت Green House</div>
+                        <div style="font-weight:900;color:#6E1418;">الألاكارت والمشروبات</div>
                         ${pAc.map(x => `<div style="display:flex;justify-content:space-between;gap:8px;font-weight:700;"><span dir="auto">${String(x.ar || x.en || '').replace(/</g,'&lt;').replace(/>/g,'&gt;')}${Number(x.qty) > 1 ? ' × ' + Number(x.qty) : ''}</span><span>${fmtEGP((Number(x.price) || 0) * (Number(x.qty) || 0))}</span></div>`).join('')}
-                        <div style="display:flex;justify-content:space-between;font-weight:900;color:#6E1418;border-top:1px solid #A88A45;margin-top:3px;padding-top:3px;"><span>إجمالي الألاكارت</span><span>${fmtEGP(otherMenuAcTotal(m))}</span></div>
+                        <div style="display:flex;justify-content:space-between;font-weight:900;color:#6E1418;border-top:1px solid #A88A45;margin-top:3px;padding-top:3px;"><span>إجمالي الألاكارت والمشروبات</span><span>${fmtEGP(otherMenuAcTotal(m))}</span></div>
                         <div style="display:flex;justify-content:space-between;font-weight:900;color:#6E1418;"><span>إجمالي المنيو</span><span>${fmtEGP(total)}</span></div>
                     </div>` : '';
                     const notesHtml = menuNotes ? `<div class="menu-notes">${menuNotes.replace(/</g,'&lt;').replace(/>/g,'&gt;')}</div>` : '';
@@ -6558,9 +6558,9 @@ ${pages}
             const ac = otherMenuAc(m);
             if (!ac.length) return '';
             return `<div class="space-y-0.5 pt-1 border-t border-dashed border-[#A88A45]/30">
-                <div class="text-[10px] font-black text-[#A88A45]">ألاكارت Green House</div>
+                <div class="text-[10px] font-black text-[#A88A45]">الألاكارت والمشروبات</div>
                 ${ac.map(x => `<div class="flex justify-between gap-2 text-xs font-bold text-slate-600"><span dir="auto">${escapeHtml(x.ar || x.en || '')}${Number(x.qty) > 1 ? ' × ' + Number(x.qty) : ''}</span><span class="shrink-0">${fmtEGP((Number(x.price) || 0) * (Number(x.qty) || 0))}</span></div>`).join('')}
-                <div class="flex justify-between text-xs font-black text-[#6E1418]"><span>إجمالي الألاكارت</span><span>${fmtEGP(otherMenuAcTotal(m))}</span></div>
+                <div class="flex justify-between text-xs font-black text-[#6E1418]"><span>إجمالي الألاكارت والمشروبات</span><span>${fmtEGP(otherMenuAcTotal(m))}</span></div>
                 <div class="flex justify-between text-xs font-black text-[#6E1418]"><span>إجمالي المنيو</span><span>${fmtEGP(menuTotal)}</span></div>
             </div>`;
         }
@@ -6622,9 +6622,9 @@ ${pages}
                         if (menuItems.length) lines.push(`  الأصناف: ${menuItems.join('، ')}`);
                         { const _ac = otherMenuAc(m);
                           if (_ac.length) {
-                              lines.push('  ألاكارت Green House:');
+                              lines.push('  الألاكارت والمشروبات:');
                               _ac.forEach(x => lines.push(`    ${x.ar || x.en || ''}${Number(x.qty) > 1 ? ' × ' + Number(x.qty) : ''}: ${fmtEGP((Number(x.price) || 0) * (Number(x.qty) || 0))}`));
-                              lines.push(`  إجمالي الألاكارت: ${fmtEGP(otherMenuAcTotal(m))}`);
+                              lines.push(`  إجمالي الألاكارت والمشروبات: ${fmtEGP(otherMenuAcTotal(m))}`);
                               lines.push(`  إجمالي المنيو: ${fmtEGP(total)}`);
                           } }
                         if (menuNotes) lines.push(`  ملاحظات: ${menuNotes}`);
@@ -7300,11 +7300,12 @@ ${pages}
             // محتويات Set Menus وباقات الأفراح: على الموبايل مكانهم هنا بدل أيقونات الهيدر
             const mvSet = { action: "toggleMenuViewer('set')", icon: 'utensils-crossed', bg: 'bg-amber-50', color: 'text-amber-600', label: 'Set Menus' };
             const mvWed = { action: "toggleMenuViewer('wedding')", icon: 'cake', bg: 'bg-pink-50', color: 'text-[#6E1418]', label: 'باقات الأفراح' };
-            const mvGh = { action: "toggleMenuViewer('greenhouse')", icon: 'leaf', bg: 'bg-emerald-50', color: 'text-emerald-600', label: 'Green House (ألاكارت)' };
+            const mvGh = { action: "toggleMenuViewer('greenhouse')", icon: 'leaf', bg: 'bg-emerald-50', color: 'text-emerald-600', label: 'الألاكارت' };
+            const mvBev = { action: "toggleMenuViewer('beverage')", icon: 'wine', bg: 'bg-rose-50', color: 'text-rose-600', label: 'المشروبات' };
             return acc('export', 'download', 'تصدير ونسخ احتياطي', m.exp)
                  + acc('records', 'folder-open', 'السجلات والأرشيف', m.rec)
                  + acc('tools', 'wrench', 'الأدوات والإدارة', m.tools)
-                 + acc('menus', 'utensils-crossed', 'منيوهات', [mvSet, mvWed, mvGh])
+                 + acc('menus', 'utensils-crossed', 'منيوهات', [mvSet, mvWed, mvGh, mvBev])
                  + gamesHtml
                  + _hdrItemHtml(theme) + (bio ? _hdrItemHtml(bio) : '') + _hdrItemHtml(about);
         }
@@ -7449,8 +7450,8 @@ ${pages}
 "",
 "8) الحاسبة والإحصائيات",
 "   - حاسبة باقة فرح سريعة لحساب تكلفة الباقة بسرعة.",
-"   - ثلاث أيقونات في الشريط العلوي لعرض محتويات الـ Set Menus (والكوفي بريك) ومحتويات باقات الأفراح بأسعارها ومنيو Green House (ألاكارت) — للقراءة فقط ومتاحة لجميع المستخدمين (على الموبايل داخل قائمة ⋮ ← منيوهات). منيو Green House فيه بحث، والأسعار شاملة الخدمة والضريبة.",
-"   - في حجز المناسبات الأخرى: داخل المنيو الحر زر \"اختيار من ألاكارت Green House\" لاختيار الأصناف والعدد؛ تظهر كبند منفصل (سعر الصنف × العدد) بجانب سعر الفرد، وتدخل في إجمالي المنيو والمناسبة والطباعة. السعر بيتحفظ وقت الاختيار.",
+"   - أربع أيقونات في الشريط العلوي لعرض محتويات الـ Set Menus (والكوفي بريك) ومحتويات باقات الأفراح بأسعارها ومنيو الألاكارت وقائمة المشروبات — للقراءة فقط ومتاحة لجميع المستخدمين (على الموبايل داخل قائمة ⋮ ← منيوهات). منيو الألاكارت فيه بحث، والأسعار شاملة الخدمة والضريبة.",
+"   - في حجز المناسبات الأخرى: داخل المنيو الحر زرين \"اختيار من الألاكارت\" و\"اختيار من المشروبات\" لاختيار الأصناف والعدد؛ تظهر كبند منفصل (سعر الصنف × العدد) بجانب سعر الفرد، وتدخل في إجمالي المنيو والمناسبة والطباعة. السعر بيتحفظ وقت الاختيار.",
 "   - إحصائيات الحجوزات لكل القاعات، والإحصائيات المالية (للأدمن).",
 "",
 "9) التصدير والنسخ الاحتياطي",
@@ -7491,7 +7492,7 @@ ${pages}
 "   - إضافة حجوزات جديدة (في الأيام غير المنصرمة).",
 "   - تعديل وحذف ونقل حجوزاته هو فقط قبل موعدها، ونسخ الحجز العادي.",
 "   - التراجع والإعادة، الطباعة، الحاسبة (الأسعار للقراءة فقط).",
-"   - الإشعارات، والأيام الفاضية، وملاحظات الأيام (قراءة)، ومحتويات الـ Set Menus وباقات الأفراح بأسعارها ومنيو Green House.",
+"   - الإشعارات، والأيام الفاضية، وملاحظات الأيام (قراءة)، ومحتويات الـ Set Menus وباقات الأفراح بأسعارها ومنيو الألاكارت وقائمة المشروبات.",
 "   - عرض المحذوفات وسجل التعديلات والأرشيف، وتصدير Excel.",
 "   - لا يرى ملاحظات الأدمن الخاصة ولا التفاصيل المالية الخاصة بالأدمن.",
 "",
@@ -7789,8 +7790,11 @@ ${pages}
                             <button onclick="toggleMenuViewer('wedding')" class="hdr-mv-btn sm:inline-block relative p-1.5 sm:p-2.5 text-slate-500 hover:text-[#6E1418] hover:bg-slate-100 rounded-xl transition-all shrink-0" title="محتويات باقات الأفراح">
                                 <i data-lucide="cake" class="w-[18px] h-[18px] sm:w-5 sm:h-5"></i>
                             </button>
-                            <button onclick="toggleMenuViewer('greenhouse')" class="hdr-mv-btn sm:inline-block relative p-1.5 sm:p-2.5 text-slate-500 hover:text-[#6E1418] hover:bg-slate-100 rounded-xl transition-all shrink-0" title="Green House (ألاكارت)">
+                            <button onclick="toggleMenuViewer('greenhouse')" class="hdr-mv-btn sm:inline-block relative p-1.5 sm:p-2.5 text-slate-500 hover:text-[#6E1418] hover:bg-slate-100 rounded-xl transition-all shrink-0" title="الألاكارت">
                                 <i data-lucide="leaf" class="w-[18px] h-[18px] sm:w-5 sm:h-5"></i>
+                            </button>
+                            <button onclick="toggleMenuViewer('beverage')" class="hdr-mv-btn sm:inline-block relative p-1.5 sm:p-2.5 text-slate-500 hover:text-[#6E1418] hover:bg-slate-100 rounded-xl transition-all shrink-0" title="قائمة المشروبات">
+                                <i data-lucide="wine" class="w-[18px] h-[18px] sm:w-5 sm:h-5"></i>
                             </button>
                             <div class="flex items-center bg-slate-100 rounded-xl p-0.5 gap-0.5 shrink-0">
                                 <button onclick="performUndo()" ${moveUndoStack.length === 0 ? 'disabled' : ''} class="p-1.5 sm:p-2 text-slate-500 hover:text-[#6E1418] hover:bg-white rounded-lg transition-all disabled:opacity-30 disabled:cursor-not-allowed disabled:hover:bg-transparent disabled:hover:text-slate-500" title="تراجع عن آخر نقل">
@@ -7813,8 +7817,11 @@ ${pages}
                             <button onclick="toggleMenuViewer('wedding')" class="hdr-mv-btn sm:inline-block relative p-1.5 sm:p-2.5 text-slate-500 hover:text-[#6E1418] hover:bg-slate-100 rounded-xl transition-all shrink-0" title="محتويات باقات الأفراح">
                                 <i data-lucide="cake" class="w-[18px] h-[18px] sm:w-5 sm:h-5"></i>
                             </button>
-                            <button onclick="toggleMenuViewer('greenhouse')" class="hdr-mv-btn sm:inline-block relative p-1.5 sm:p-2.5 text-slate-500 hover:text-[#6E1418] hover:bg-slate-100 rounded-xl transition-all shrink-0" title="Green House (ألاكارت)">
+                            <button onclick="toggleMenuViewer('greenhouse')" class="hdr-mv-btn sm:inline-block relative p-1.5 sm:p-2.5 text-slate-500 hover:text-[#6E1418] hover:bg-slate-100 rounded-xl transition-all shrink-0" title="الألاكارت">
                                 <i data-lucide="leaf" class="w-[18px] h-[18px] sm:w-5 sm:h-5"></i>
+                            </button>
+                            <button onclick="toggleMenuViewer('beverage')" class="hdr-mv-btn sm:inline-block relative p-1.5 sm:p-2.5 text-slate-500 hover:text-[#6E1418] hover:bg-slate-100 rounded-xl transition-all shrink-0" title="قائمة المشروبات">
+                                <i data-lucide="wine" class="w-[18px] h-[18px] sm:w-5 sm:h-5"></i>
                             </button>
                             ${renderGcHeaderBtnHtml()}
                             <button onclick="toggleNotificationsModal()" class="relative p-2 sm:p-2.5 text-slate-500 hover:text-[#6E1418] hover:bg-slate-100 rounded-xl transition-all shrink-0" title="الإشعارات">
@@ -9473,6 +9480,32 @@ ${pages}
             }).catch(e => { _ghPromise = null; throw e; });
             return _ghPromise;
         }
+        // ═══════════════════ قائمة المشروبات ═══════════════════
+        // beverage-menu-data.js بيستخدم نفس اسم المتغير MENU_SECTIONS بتاع Green House،
+        // عشان كده بنحمّله جوه iframe مخفي (نطاق منفصل) وناخد نسخة من البيانات — من غير أي تعديل في الملف.
+        let _bevPromise = null;
+        function loadBeverageMenu() {
+            if (_bevPromise) return _bevPromise;
+            _bevPromise = new Promise((resolve, reject) => {
+                const frame = document.createElement('iframe');
+                frame.style.display = 'none';
+                document.body.appendChild(frame);
+                const doc = frame.contentDocument;
+                const done = (err, data) => { frame.remove(); err ? reject(err) : resolve(data); };
+                const s = doc.createElement('script');
+                s.src = new URL('beverage-menu-data.js?t=' + Math.floor(Date.now() / 60000), document.baseURI).href;
+                s.onload = () => {
+                    const read = doc.createElement('script');
+                    read.textContent = 'window.__bev = JSON.stringify(MENU_SECTIONS);';
+                    doc.head.appendChild(read);
+                    const json = frame.contentWindow.__bev;
+                    json ? done(null, JSON.parse(json)) : done(new Error('no data'));
+                };
+                s.onerror = () => done(new Error('load failed'));
+                doc.head.appendChild(s);
+            }).catch(e => { _bevPromise = null; throw e; });
+            return _bevPromise;
+        }
         function ghItemKey(sec, it) { return String(sec.id) + '|' + String(it.en || it.ar || '').trim(); }
         function ghDescHtml(t) { return escapeHtml(String(t || '')).replace(/\n/g, '<br>'); }
 
@@ -9484,6 +9517,23 @@ ${pages}
             const el = block && block.querySelector('.other-menu-ac');
             if (!el || !el.value) return 0;
             try { return otherMenuAcTotal({ alacarte: JSON.parse(el.value) }); } catch (e) { return 0; }
+        }
+        // أصناف المشروبات بتتخزن مع الألاكارت ومفتاحها بيبدأ بـ bev|
+        function isBevItem(x) { return String(x.key || '').indexOf('bev|') === 0; }
+        // الأصناف اللي ليها سعرين (زجاجة / كأس) بتتحول لصنفين عشان تتختار كل واحدة لوحدها
+        function bevPickSections(sections) {
+            return sections.map(sec => {
+                const cols = sec.columns || [];
+                const items = [];
+                (sec.items || []).forEach(it => {
+                    if (it.price2 === undefined || it.price2 === null) { items.push(it); return; }
+                    [it.price, it.price2].forEach((price, i) => {
+                        const c = cols[i] || {};
+                        items.push({ ar: `${it.ar} (${c.ar || i + 1})`, en: `${it.en} (${c.en || i + 1})`, price: price });
+                    });
+                });
+                return { id: sec.en || sec.ar, ar: sec.ar, en: sec.en, items: items };
+            });
         }
         function otherMenuAcFormHtml(m, mi, canAdd) {
             const ac = otherMenuAc(m);
@@ -9500,9 +9550,12 @@ ${pages}
                 </div>`).join('');
             return `<div class="other-menu-ac-wrap space-y-1.5">
                 <input type="hidden" class="other-menu-ac" value="${escapeHtml(JSON.stringify(ac))}">
-                ${ac.length ? `<div class="text-[11px] font-black text-[#A88A45] flex items-center gap-1"><i data-lucide="leaf" class="w-3.5 h-3.5"></i> ألاكارت Green House</div>${rows}
-                <div class="flex justify-between text-xs font-black text-[#6E1418] px-1"><span>إجمالي الألاكارت</span><span>${fmtEGP(otherMenuAcTotal({ alacarte: ac }))}</span></div>` : ''}
-                ${canAdd ? `<button type="button" onclick="openGhPicker(${mi})" class="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-700 hover:text-white hover:bg-emerald-700 bg-emerald-50 px-3 py-1.5 rounded-lg transition-colors border border-emerald-200"><i data-lucide="leaf" class="w-3.5 h-3.5"></i> ${ac.length ? 'تعديل أصناف' : 'اختيار من'} ألاكارت Green House</button>` : ''}
+                ${ac.length ? `<div class="text-[11px] font-black text-[#A88A45] flex items-center gap-1"><i data-lucide="leaf" class="w-3.5 h-3.5"></i> الألاكارت والمشروبات</div>${rows}
+                <div class="flex justify-between text-xs font-black text-[#6E1418] px-1"><span>إجمالي الألاكارت والمشروبات</span><span>${fmtEGP(otherMenuAcTotal({ alacarte: ac }))}</span></div>` : ''}
+                ${canAdd ? `<div class="flex flex-wrap gap-2">
+                    <button type="button" onclick="openGhPicker(${mi})" class="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-700 hover:text-white hover:bg-emerald-700 bg-emerald-50 px-3 py-1.5 rounded-lg transition-colors border border-emerald-200"><i data-lucide="leaf" class="w-3.5 h-3.5"></i> ${ac.some(x => !isBevItem(x)) ? 'منيو الألاكارت' : 'اختيار من الألاكارت'}</button>
+                    <button type="button" onclick="openGhPicker(${mi}, 'beverage')" class="inline-flex items-center gap-1.5 text-xs font-bold text-rose-700 hover:text-white hover:bg-rose-700 bg-rose-50 px-3 py-1.5 rounded-lg transition-colors border border-rose-200"><i data-lucide="wine" class="w-3.5 h-3.5"></i> ${ac.some(isBevItem) ? 'منيو المشروبات' : 'اختيار من المشروبات'}</button>
+                </div>` : ''}
             </div>`;
         }
         function otherAcQty(mi, ai, d) {
@@ -9525,13 +9578,14 @@ ${pages}
 
         // ─── نافذة اختيار أصناف الألاكارت لمنيو معيّن ───
         let _ghPick = null;
-        function openGhPicker(mi) {
+        function openGhPicker(mi, kind) {
+            const bev = kind === 'beverage';
             const menus = getOtherMenusFromForm();
             const m = menus[mi];
             if (!m) return;
             const old = document.getElementById('ghPickerDialog');
             if (old) old.remove();
-            _ghPick = { mi: mi, qty: new Map(), ext: new Map(), flat: [] };
+            _ghPick = { mi: mi, bev: bev, qty: new Map(), ext: new Map(), flat: [] };
             otherMenuAc(m).forEach(x => { _ghPick.qty.set(x.key, Number(x.qty) || 0); _ghPick.ext.set(x.key, x); });
             const ov = document.createElement('div');
             ov.id = 'ghPickerDialog';
@@ -9540,12 +9594,12 @@ ${pages}
             ov.setAttribute('dir', 'rtl');
             ov.innerHTML = `<div class="bg-white text-slate-800 rounded-2xl shadow-2xl w-full max-w-md flex flex-col" style="max-height:90vh">
                 <div class="px-4 py-3 border-b border-slate-100 flex items-center justify-between gap-2">
-                    <div class="font-black text-[#6E1418] text-sm flex items-center gap-1.5"><i data-lucide="leaf" class="w-4 h-4"></i> ألاكارت Green House</div>
+                    <div class="font-black text-[#6E1418] text-sm flex items-center gap-1.5"><i data-lucide="${bev ? 'wine' : 'leaf'}" class="w-4 h-4"></i> ${bev ? 'المشروبات' : 'الألاكارت'}</div>
                     <button type="button" onclick="ghPickClose()" class="w-8 h-8 flex items-center justify-center rounded-full bg-slate-50 hover:bg-slate-200"><i data-lucide="x" class="w-4 h-4 text-slate-500"></i></button>
                 </div>
                 <div id="ghPickBody" class="flex-1 overflow-y-auto"><div class="mv-empty" style="text-align:center;font-size:12px;color:#94a3b8;font-weight:700;padding:24px 0">جاري تحميل المنيو...</div></div>
                 <div class="px-4 py-3 border-t border-slate-100 flex items-center gap-2">
-                    <div class="flex-1 text-xs font-black text-[#6E1418]">إجمالي الألاكارت: <span id="ghPickTotal">${fmtEGP(0)}</span></div>
+                    <div class="flex-1 text-xs font-black text-[#6E1418]">الإجمالي: <span id="ghPickTotal">${fmtEGP(0)}</span></div>
                     <button type="button" onclick="ghPickConfirm()" class="text-sm font-bold text-white bg-[#6E1418] hover:bg-[#561013] px-4 py-2 rounded-xl">تأكيد</button>
                     <button type="button" onclick="ghPickClose()" class="text-sm font-bold text-slate-600 hover:bg-slate-100 px-3 py-2 rounded-xl">إلغاء</button>
                 </div>
@@ -9553,12 +9607,14 @@ ${pages}
             ov.addEventListener('click', ev => { if (ev.target === ov) ghPickClose(); });
             document.body.appendChild(ov);
             if (typeof lucide !== 'undefined') refreshIcons('ghPickerDialog');
-            loadGreenhouseMenu().then(sections => {
-                if (!_ghPick || !document.getElementById('ghPickBody')) return;
+            const pick = _ghPick;
+            (bev ? loadBeverageMenu().then(bevPickSections) : loadGreenhouseMenu()).then(sections => {
+                if (_ghPick !== pick || !document.getElementById('ghPickBody')) return;
                 ghPickRender(sections);
             }).catch(() => {
+                if (_ghPick !== pick) return;
                 ghPickClose();
-                showToast('تعذّر تحميل منيو Green House — تأكد من الاتصال وإن greenhouse_data.js بجانب Restaevents.html', 'error');
+                showToast(`تعذّر تحميل ${bev ? 'المشروبات' : 'الألاكارت'} — تأكد من الاتصال وإن ${bev ? 'beverage-menu-data.js' : 'greenhouse_data.js'} بجانب Restaevents.html`, 'error');
             });
         }
         function ghPickRender(sections) {
@@ -9568,7 +9624,7 @@ ${pages}
             const secsHtml = sections.map(sec => {
                 const rows = (sec.items || []).map(it => {
                     const idx = flat.length;
-                    const key = ghItemKey(sec, it);
+                    const key = (_ghPick.bev ? 'bev|' : '') + ghItemKey(sec, it);
                     flat.push({ key: key, sec: sec, it: it });
                     const q = _ghPick.qty.get(key) || 0;
                     const q2 = [it.ar, it.en, it.descAr, it.descEn].join(' ').toLowerCase();
@@ -9629,7 +9685,7 @@ ${pages}
         }
         function ghPickUpdateTotal() {
             const el = document.getElementById('ghPickTotal');
-            if (el) el.textContent = fmtEGP(ghPickItems().reduce((s, x) => s + x.price * x.qty, 0));
+            if (el) el.textContent = fmtEGP(ghPickItems().filter(x => isBevItem(x) === _ghPick.bev).reduce((s, x) => s + x.price * x.qty, 0));
         }
         function ghPickClose() {
             const ov = document.getElementById('ghPickerDialog');
@@ -11084,7 +11140,7 @@ ${pages}
             const title = document.getElementById('menuViewerTitle');
             const sub = document.getElementById('menuViewerSub');
             if (!body) return;
-            if (kind === 'greenhouse') { renderGreenhouseViewer(body, title, sub); return; }
+            if (kind === 'greenhouse' || kind === 'beverage') { renderAlacarteViewer(kind, body, title, sub); return; }
             let html = '';
             if (kind === 'wedding') {
                 if (title) title.textContent = 'باقات الأفراح';
@@ -11105,15 +11161,21 @@ ${pages}
             if (typeof lucide !== "undefined") refreshIcons('menuViewerModal');
         }
 
-        // عرض منيو Green House (ألاكارت) — قراءة فقط لجميع المستخدمين
-        function renderGreenhouseViewer(body, title, sub) {
-            if (title) title.textContent = 'Green House';
-            if (sub) sub.textContent = 'منيو الألاكارت — الأسعار شاملة 12% خدمة و14% ضريبة';
+        // عرض منيو الألاكارت — قراءة فقط لجميع المستخدمين
+        function renderAlacarteViewer(kind, body, title, sub) {
+            const bev = kind === 'beverage';
+            if (title) title.textContent = bev ? 'المشروبات' : 'الألاكارت';
+            if (sub) sub.textContent = bev ? 'قائمة المشروبات وأسعارها' : 'منيو الألاكارت — الأسعار شاملة 12% خدمة و14% ضريبة';
             body.innerHTML = '<div class="mv-empty">جاري تحميل المنيو...</div>';
-            loadGreenhouseMenu().then(sections => {
-                if (_menuViewerKind !== 'greenhouse') return;
+            (bev ? loadBeverageMenu() : loadGreenhouseMenu()).then(sections => {
+                if (_menuViewerKind !== kind) return;
                 const cards = sections.map(sec => {
                     const items = sec.items || [];
+                    // أقسام بسعرين (زي الأنبذة: زجاجة / كأس)
+                    const cols = sec.columns || [];
+                    const priceHtml = it => (it.price2 !== undefined && it.price2 !== null)
+                        ? [it.price, it.price2].map((p, i) => `<div>${cols[i] ? `<small>${escapeHtml(cols[i].ar || cols[i].en)}</small> ` : ''}${fmtEGP(p)}</div>`).join('')
+                        : fmtEGP(it.price);
                     const rows = items.map(it => {
                         const q = [it.ar, it.en, it.descAr, it.descEn].join(' ').toLowerCase();
                         return `<div class="mv-ac-row" data-q="${escapeHtml(q)}">
@@ -11122,7 +11184,7 @@ ${pages}
                                 <div class="mv-ac-en" dir="ltr">${escapeHtml(String(it.en || '').trim())}</div>
                                 ${it.descAr ? `<div class="mv-ac-desc">${ghDescHtml(it.descAr)}</div>` : ''}
                             </div>
-                            <div class="mv-ac-price">${fmtEGP(it.price)}</div>
+                            <div class="mv-ac-price">${priceHtml(it)}</div>
                         </div>`;
                     }).join('');
                     return `<div class="mv-card mv-ac-sec">
@@ -11153,7 +11215,8 @@ ${pages}
                 });
                 if (typeof lucide !== 'undefined') refreshIcons('menuViewerModal');
             }).catch(() => {
-                body.innerHTML = '<div class="mv-empty">تعذّر تحميل منيو Green House — تأكد من الاتصال بالإنترنت وإن ملف greenhouse_data.js بجانب Restaevents.html</div>';
+                if (_menuViewerKind !== kind) return;
+                body.innerHTML = `<div class="mv-empty">تعذّر تحميل ${bev ? 'قائمة المشروبات' : 'الألاكارت'} — تأكد من الاتصال بالإنترنت وإن ملف ${bev ? 'beverage-menu-data.js' : 'greenhouse_data.js'} بجانب Restaevents.html</div>`;
             });
         }
 
