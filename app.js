@@ -9538,23 +9538,31 @@ ${pages}
         function otherMenuAcFormHtml(m, mi, canAdd) {
             const ac = otherMenuAc(m);
             if (!ac.length && !canAdd) return '';
-            const stepBtn = 'w-6 h-6 shrink-0 flex items-center justify-center rounded-md bg-slate-100 text-slate-600 hover:bg-slate-200 font-black text-sm leading-none';
+            const stepBtn = 'w-9 h-9 shrink-0 flex items-center justify-center rounded-lg bg-slate-100 text-slate-700 hover:bg-slate-200 font-black text-lg leading-none';
+            // سطرين: اسم الصنف بعرض الكارت كله، وتحته السعر والعدد والإجمالي (أوضح على الموبايل)
             const rows = ac.map((x, ai) => `
-                <div class="flex items-center gap-1.5 bg-white/80 border border-amber-100 rounded-lg px-2 py-1">
-                    <span class="flex-1 min-w-0 text-xs font-bold text-slate-700" dir="auto" style="overflow-wrap:anywhere">${escapeHtml(x.ar || x.en || '')}<span class="text-[10px] font-bold text-slate-400 mr-1">${fmtEGP(x.price)}</span></span>
-                    <button type="button" onclick="otherAcQty(${mi},${ai},-1)" class="${stepBtn}">−</button>
-                    <span class="text-xs font-black w-5 text-center">${Number(x.qty) || 1}</span>
-                    <button type="button" onclick="otherAcQty(${mi},${ai},1)" class="${stepBtn}">+</button>
-                    <span class="text-xs font-black text-[#6E1418] shrink-0 min-w-[3.5rem] text-left">${fmtEGP((Number(x.price) || 0) * (Number(x.qty) || 0))}</span>
-                    <button type="button" onclick="otherAcRemove(${mi},${ai})" class="p-1 text-red-400 hover:text-red-600 hover:bg-red-50 rounded-lg shrink-0" title="حذف الصنف"><i data-lucide="x" class="w-3.5 h-3.5"></i></button>
+                <div class="bg-white/80 border border-amber-100 rounded-xl px-3 py-2 space-y-1.5">
+                    <div class="flex items-start gap-2">
+                        <span class="flex-1 min-w-0 text-sm font-black text-slate-800 leading-relaxed" dir="auto" style="overflow-wrap:anywhere">${escapeHtml(x.ar || x.en || '')}</span>
+                        <button type="button" onclick="otherAcRemove(${mi},${ai})" class="p-1.5 text-red-400 hover:text-red-600 hover:bg-red-50 rounded-lg shrink-0" title="حذف الصنف"><i data-lucide="x" class="w-4 h-4"></i></button>
+                    </div>
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-xs font-bold text-slate-500 whitespace-nowrap">${fmtEGP(x.price)}</span>
+                        <div class="flex items-center gap-1.5">
+                            <button type="button" onclick="otherAcQty(${mi},${ai},-1)" class="${stepBtn}">−</button>
+                            <span class="text-sm font-black w-6 text-center">${Number(x.qty) || 1}</span>
+                            <button type="button" onclick="otherAcQty(${mi},${ai},1)" class="${stepBtn}">+</button>
+                        </div>
+                        <span class="text-sm font-black text-[#6E1418] whitespace-nowrap text-left">${fmtEGP((Number(x.price) || 0) * (Number(x.qty) || 0))}</span>
+                    </div>
                 </div>`).join('');
             return `<div class="other-menu-ac-wrap space-y-1.5">
                 <input type="hidden" class="other-menu-ac" value="${escapeHtml(JSON.stringify(ac))}">
                 ${ac.length ? `<div class="text-[11px] font-black text-[#A88A45] flex items-center gap-1"><i data-lucide="leaf" class="w-3.5 h-3.5"></i> الألاكارت والمشروبات</div>${rows}
                 <div class="flex justify-between text-xs font-black text-[#6E1418] px-1"><span>إجمالي الألاكارت والمشروبات</span><span>${fmtEGP(otherMenuAcTotal({ alacarte: ac }))}</span></div>` : ''}
-                ${canAdd ? `<div class="flex flex-wrap gap-2">
-                    <button type="button" onclick="openGhPicker(${mi})" class="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-700 hover:text-white hover:bg-emerald-700 bg-emerald-50 px-3 py-1.5 rounded-lg transition-colors border border-emerald-200"><i data-lucide="leaf" class="w-3.5 h-3.5"></i> ${ac.some(x => !isBevItem(x)) ? 'منيو الألاكارت' : 'اختيار من الألاكارت'}</button>
-                    <button type="button" onclick="openGhPicker(${mi}, 'beverage')" class="inline-flex items-center gap-1.5 text-xs font-bold text-rose-700 hover:text-white hover:bg-rose-700 bg-rose-50 px-3 py-1.5 rounded-lg transition-colors border border-rose-200"><i data-lucide="wine" class="w-3.5 h-3.5"></i> ${ac.some(isBevItem) ? 'منيو المشروبات' : 'اختيار من المشروبات'}</button>
+                ${canAdd ? `<div class="grid grid-cols-2 gap-2">
+                    <button type="button" onclick="openGhPicker(${mi})" class="inline-flex items-center justify-center gap-1.5 text-xs font-bold text-emerald-700 hover:text-white hover:bg-emerald-700 bg-emerald-50 px-2 py-2.5 rounded-lg transition-colors border border-emerald-200"><i data-lucide="leaf" class="w-3.5 h-3.5"></i> ${ac.some(x => !isBevItem(x)) ? 'منيو الألاكارت' : 'اختيار من الألاكارت'}</button>
+                    <button type="button" onclick="openGhPicker(${mi}, 'beverage')" class="inline-flex items-center justify-center gap-1.5 text-xs font-bold text-rose-700 hover:text-white hover:bg-rose-700 bg-rose-50 px-2 py-2.5 rounded-lg transition-colors border border-rose-200"><i data-lucide="wine" class="w-3.5 h-3.5"></i> ${ac.some(isBevItem) ? 'منيو المشروبات' : 'اختيار من المشروبات'}</button>
                 </div>` : ''}
             </div>`;
         }
