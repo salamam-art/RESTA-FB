@@ -2710,6 +2710,27 @@
             if (inp && !window.matchMedia('(pointer: coarse)').matches) setTimeout(() => inp.focus(), 50);
         }
 
+        // ── اللينكات داخل رسايل الشات ──
+        // بنستخدم <a target="_blank"> حقيقي (مش window.open) لأن بعض تطبيقات الـ WebView بتمنع window.open
+        function _chatAppendText(el, text, onPlain) {
+            const plain = onPlain || (part => el.appendChild(document.createTextNode(part)));
+            String(text).split(/((?:https?:\/\/|www\.)[^\s<>"]+)/i).forEach((part, i) => {
+                if (!part) return;
+                if (i % 2 === 0) { plain(part); return; }
+                const url = part.replace(/[.,;:!?)\]}'»،؛؟]+$/, '');
+                const a = document.createElement('a');
+                a.href = /^www\./i.test(url) ? 'https://' + url : url;
+                a.textContent = url;
+                a.target = '_blank';
+                a.rel = 'noopener noreferrer';
+                a.dir = 'ltr';
+                a.style.cssText = 'text-decoration:underline;word-break:break-all;unicode-bidi:isolate;color:inherit;font-weight:700';
+                a.onclick = e => e.stopPropagation();
+                el.appendChild(a);
+                if (url.length < part.length) plain(part.slice(url.length));
+            });
+        }
+
         function _appendChatMessage(m) {
             const box = document.getElementById('chatMessages');
             if (!box) return;
@@ -2732,7 +2753,7 @@
             const txt = document.createElement('div');
             txt.style.whiteSpace = 'pre-wrap';
             txt.style.wordBreak = 'break-word';
-            txt.textContent = String(m.text || '');
+            _chatAppendText(txt, String(m.text || ''));
             const time = document.createElement('div');
             time.className = 'text-[10px] mt-1 ' + (mine ? 'text-white/70' : 'text-slate-400');
             time.textContent = _fmtLogTime(ts);
@@ -13793,13 +13814,13 @@ window.openFromNotification = function (date, bookingId) {
                 el.appendChild(card);
                 return;
             }
-            text.split(/(@[\p{L}\p{N}_]+)/u).forEach(part => {
+            _chatAppendText(el, text, chunk => chunk.split(/(@[\p{L}\p{N}_]+)/u).forEach(part => {
                 if (part.charAt(0) !== '@') { el.appendChild(document.createTextNode(part)); return; }
                 const tag = document.createElement('b');
                 tag.textContent = part;
                 if (!mine) tag.style.color = '#6E1418';
                 el.appendChild(tag);
-            });
+            }));
         }
 
         // ── الرد ──
