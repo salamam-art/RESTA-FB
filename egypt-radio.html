@@ -343,7 +343,7 @@ ul.lv li.nofav .eq{left:14px}
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/hls.js/1.5.13/hls.min.js"></script>
 <script>
-const APP_VERSION="1.12.1";
+const APP_VERSION="1.13.0";
 let hls=null,tries=0,wantPlay=false,retrying=false,loading=false,rt=null,wt=null,wl=null;
 const BASE_DEFAULT=[
 {id:"nile",n:"نايل إف إم",d:"104.2 · أغاني أجنبية",c:"music",u:"https://audio.nrpstream.com/listen/nile_fm/radio.mp3",w:"https://www.nilefm.com/listen-live"},
@@ -768,7 +768,12 @@ async function tlLoad(){
   throw err;
 }
 function tlDefMos(r){let i=r.m.findIndex(m=>/حفص/.test(m.n)&&/مرتل/.test(m.n));if(i<0)i=r.m.findIndex(m=>/حفص/.test(m.n));return i<0?0:i}
-function tlFavToggle(id){favRec=favRec.includes(id)?favRec.filter(x=>x!==id):favRec.concat(id);sv("eg_favrec",favRec)}
+/* قرّاء مثبّتون في المفضلة لكل المستخدمين (يظهرون بهذا الترتيب) */
+const PINNED=["أحمد نعينع","عبدالباسط عبدالصمد","الطبلاوي","محمد رفعت","محمد جبريل","محمد صديق المنشاوي","محمود خليل الحصري","محمود علي البنا","مصطفى إسماعيل"].map(x=>nrm(x).replace(/\s+/g,""));
+const pinIdx=r=>{const n=nrm(r.n).replace(/\s+/g,"");return PINNED.findIndex(p=>n.includes(p))};
+const isPinned=r=>pinIdx(r)>=0;
+const isFavR=r=>isPinned(r)||favRec.includes(r.id);
+function tlFavToggle(id){const r=TLR&&TLR.find(x=>x.id===id);if(r&&isPinned(r))return;favRec=favRec.includes(id)?favRec.filter(x=>x!==id):favRec.concat(id);sv("eg_favrec",favRec)}
 let tlLoading=false,tlErr=false,tlHist=false,tlIgn=false;
 function tlEnsure(){
   if(TLR||tlLoading)return;
@@ -803,7 +808,7 @@ function tlTop(sur){
   $("tlb").hidden=!sur;
   $("tlt").textContent=sur?tlv.rec.n:"📖 قرّاء القرآن";
   const fs=$("tlfs");
-  if(sur){const on=favRec.includes(tlv.rec.id);fs.hidden=false;fs.textContent=on?"★":"☆";fs.classList.toggle("on",on);fs.setAttribute("aria-pressed",on?"true":"false");fs.setAttribute("aria-label",on?"إزالة القارئ من المفضلة":"إضافة القارئ إلى المفضلة")}
+  if(sur){const on=isFavR(tlv.rec);fs.hidden=false;fs.disabled=isPinned(tlv.rec);fs.textContent=on?"★":"☆";fs.classList.toggle("on",on);fs.setAttribute("aria-pressed",on?"true":"false");fs.setAttribute("aria-label",fs.disabled?"قارئ مثبّت في المفضلة":on?"إزالة القارئ من المفضلة":"إضافة القارئ إلى المفضلة")}
   else fs.hidden=true;
   const ms=$("tlm");
   if(sur&&tlv.rec.m.length>1){
@@ -836,18 +841,20 @@ function renderTL(){
       b.onclick=()=>{const l=tlLast;tlCtx={rid:l.rid,rn:l.rn,mid:l.mid,mn:l.mn,server:l.server,list:l.list};tlPlay(l.sura,l.t);render()};
       list.appendChild(b);
     }
-    const v=TLR.filter(r=>(!q0||tlMatch(r.n,q0))&&(!tlOnlyFav||favRec.includes(r.id)));
+    const v=TLR.filter(r=>(!q0||tlMatch(r.n,q0))&&(!tlOnlyFav||isFavR(r)));
     if(!v.length){if(tlOnlyFav&&!q0)msg("لم تضف قرّاء مفضلين بعد — اضغط ☆ على أي قارئ");else none();return}
-    const fv=v.filter(r=>favRec.includes(r.id)),ov=tlOnlyFav?[]:v.filter(r=>!favRec.includes(r.id));
+    const rank=r=>isPinned(r)?pinIdx(r):PINNED.length;
+    const fv=v.filter(isFavR).sort((a,b)=>rank(a)-rank(b)),ov=tlOnlyFav?[]:v.filter(r=>!isFavR(r));
     const card=r=>{
-      const isF=favRec.includes(r.id),li=document.createElement("li");
+      const isF=isFavR(r),li=document.createElement("li");
       const m=document.createElement("button");m.className="main";m.dataset.fk="r:"+r.id;
       const tx=document.createElement("div"),nm=document.createElement("div"),ds=document.createElement("div");
       tx.className="tx";nm.className="nm";ds.className="ds";nm.textContent=r.n;
       ds.textContent=r.m[0].n+(r.m.length>1?" · +"+(r.m.length-1):"");
       tx.append(nm,ds);m.append(avatar({n:r.n},44),tx);m.onclick=()=>tlOpen(r);
       const f=document.createElement("button");f.className="fav"+(isF?" on":"");f.dataset.fk="rf:"+r.id;f.textContent=isF?"★":"☆";
-      f.setAttribute("aria-pressed",isF?"true":"false");f.setAttribute("aria-label",(isF?"إزالة من المفضلة: ":"إضافة إلى المفضلة: ")+r.n);
+      f.setAttribute("aria-pressed",isF?"true":"false");f.setAttribute("aria-label",(isPinned(r)?"مثبّت في المفضلة: ":isF?"إزالة من المفضلة: ":"إضافة إلى المفضلة: ")+r.n);
+      f.disabled=isPinned(r);
       f.onclick=()=>{tlFavToggle(r.id);render()};
       li.append(m,f);list.appendChild(li);
     };
