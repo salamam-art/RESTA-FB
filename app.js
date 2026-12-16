@@ -5479,6 +5479,7 @@
                                             const guests = m.guests || 0;
                                             const price = m.pricePerPerson || 0;
                                             const total = (m.total !== undefined && m.total !== null) ? m.total : (guests * price);
+                                            const perTotal = total - otherMenuAcTotal(m);
                                             return `${multiDay && dayFirst.has(m) ? `<div class="${i > 0 ? 'mt-1 ' : ''}text-xs font-black text-white bg-[#6E1418] rounded-lg px-2.5 py-1">يوم ${otherDayLabel(dayFirst.get(m).date)}</div>` : ''}<div class="${i > 0 && !(multiDay && dayFirst.has(m)) ? 'pt-3 border-t border-[#6E1418]/10' : ''} space-y-1.5">
                                                 ${(menus.length > 1 || dt || hallName) ? `<div class="flex items-center justify-between flex-wrap gap-1.5 text-[11px] font-bold text-slate-500">
                                                     <span>${escapeHtml(otherMenuTitle(m, menus.length > 1 ? 'منيو' : ''))}</span>
@@ -5488,7 +5489,8 @@
                                                     </span>
                                                 </div>` : ''}
                                                 ${menuItems.length ? `<div class="flex flex-wrap gap-1.5">${menuItems.map(item => `<span class="text-xs font-bold bg-[#A88A45]/10 text-[#8f753a] px-2.5 py-1 rounded-lg border border-[#A88A45]/20" style="max-width:100%;white-space:normal;overflow-wrap:anywhere;line-height:1.6">${escapeHtml(item)}</span>`).join('')}</div>` : ''}
-                                                ${(guests > 0 || price > 0) ? `<div class="flex justify-between text-xs font-bold text-slate-600"><span>${guests} فرد × ${fmtEGP(price)}</span><span class="text-[#6E1418]">${fmtEGP(total)}</span></div>` : ''}
+                                                ${(guests > 0 || price > 0) ? `<div class="flex justify-between text-xs font-bold text-slate-600"><span>${guests} فرد × ${fmtEGP(price)}</span><span class="text-[#6E1418]">${fmtEGP(perTotal)}</span></div>` : ''}
+                                                ${otherMenuAcDetailsHtml(m, total)}
                                                 ${menuNotes ? `<p class="text-xs text-slate-500 font-medium bg-amber-50 rounded-lg px-2.5 py-1.5 border border-amber-100">${escapeHtml(menuNotes)}</p>` : ''}
                                             </div>${multiDay && dayLast.has(m) ? `<div class="flex justify-between text-xs font-black text-[#6E1418] bg-white/70 rounded-lg px-2.5 py-1.5 border border-[#6E1418]/10"><span>إجمالي يوم ${otherDayLabel(dayLast.get(m).date)}</span><span>${fmtEGP(dayLast.get(m).total)}</span></div>` : ''}`;
                                         }).join('')}
@@ -5890,11 +5892,19 @@
                         <div class="menu-grid">
                             ${menuItems.map(item => `<div class="menu-item-box">${item.replace(/</g,'&lt;').replace(/>/g,'&gt;')}</div>`).join('')}
                         </div>` : '';
-                    const pricingHtml = (guests > 0 || price > 0) ? `<div class="menu-notes" style="background:#fdf6f2;border-color:#A88A45;color:#6E1418;">${guests} فرد × ${fmtEGP(price)} = ${fmtEGP(total)}</div>` : '';
+                    const pAc = otherMenuAc(m);
+                    const pricingHtml = (guests > 0 || price > 0) ? `<div class="menu-notes" style="background:#fdf6f2;border-color:#A88A45;color:#6E1418;">${guests} فرد × ${fmtEGP(price)} = ${fmtEGP(total - otherMenuAcTotal(m))}</div>` : '';
+                    const acPrintHtml = pAc.length ? `<div class="menu-notes" style="background:#fdf6f2;border-color:#A88A45;color:#000;">
+                        <div style="font-weight:900;color:#6E1418;">ألاكارت Green House</div>
+                        ${pAc.map(x => `<div style="display:flex;justify-content:space-between;gap:8px;font-weight:700;"><span dir="auto">${String(x.ar || x.en || '').replace(/</g,'&lt;').replace(/>/g,'&gt;')}${Number(x.qty) > 1 ? ' × ' + Number(x.qty) : ''}</span><span>${fmtEGP((Number(x.price) || 0) * (Number(x.qty) || 0))}</span></div>`).join('')}
+                        <div style="display:flex;justify-content:space-between;font-weight:900;color:#6E1418;border-top:1px solid #A88A45;margin-top:3px;padding-top:3px;"><span>إجمالي الألاكارت</span><span>${fmtEGP(otherMenuAcTotal(m))}</span></div>
+                        <div style="display:flex;justify-content:space-between;font-weight:900;color:#6E1418;"><span>إجمالي المنيو</span><span>${fmtEGP(total)}</span></div>
+                    </div>` : '';
                     const notesHtml = menuNotes ? `<div class="menu-notes">${menuNotes.replace(/</g,'&lt;').replace(/>/g,'&gt;')}</div>` : '';
                     return `<div class="menu-box-title">${otherMenuTitle(m, activeMenus.length > 1 ? 'منيو' : 'منيو المناسبة')}${metaLine ? ' — ' + metaLine : ''}</div>
     ${itemsGridHtml}
     ${pricingHtml}
+    ${acPrintHtml}
     ${notesHtml}`;
                 };
                 if (pMultiDay) {
@@ -6540,7 +6550,21 @@ ${pages}
         }
 
         // ═══════════ تجميع منيوهات المناسبة الخاصة حسب اليوم + الإجمالي الكلي (يظهر للجميع وفي الطباعة) ═══════════
-        function otherMenuActive(m) { return !!((m.items && m.items.filter(i => i.trim()).length) || (m.notes && m.notes.trim()) || (m.guests > 0) || (m.pricePerPerson > 0)); }
+        // أصناف ألاكارت Green House المختارة داخل منيو المناسبة: [{key, ar, en, price, qty}] — بند منفصل (سعر × عدد) بجانب سعر الفرد، ويدخل في m.total
+        function otherMenuAc(m) { return (m && Array.isArray(m.alacarte)) ? m.alacarte.filter(x => x && Number(x.qty) > 0) : []; }
+        function otherMenuAcTotal(m) { return otherMenuAc(m).reduce((s, x) => s + (Number(x.price) || 0) * (Number(x.qty) || 0), 0); }
+        // سطور الألاكارت للعرض (تفاصيل الحجز)
+        function otherMenuAcDetailsHtml(m, menuTotal) {
+            const ac = otherMenuAc(m);
+            if (!ac.length) return '';
+            return `<div class="space-y-0.5 pt-1 border-t border-dashed border-[#A88A45]/30">
+                <div class="text-[10px] font-black text-[#A88A45]">ألاكارت Green House</div>
+                ${ac.map(x => `<div class="flex justify-between gap-2 text-xs font-bold text-slate-600"><span dir="auto">${escapeHtml(x.ar || x.en || '')}${Number(x.qty) > 1 ? ' × ' + Number(x.qty) : ''}</span><span class="shrink-0">${fmtEGP((Number(x.price) || 0) * (Number(x.qty) || 0))}</span></div>`).join('')}
+                <div class="flex justify-between text-xs font-black text-[#6E1418]"><span>إجمالي الألاكارت</span><span>${fmtEGP(otherMenuAcTotal(m))}</span></div>
+                <div class="flex justify-between text-xs font-black text-[#6E1418]"><span>إجمالي المنيو</span><span>${fmtEGP(menuTotal)}</span></div>
+            </div>`;
+        }
+        function otherMenuActive(m) { return !!((m.items && m.items.filter(i => i.trim()).length) || (m.notes && m.notes.trim()) || (m.guests > 0) || (m.pricePerPerson > 0) || otherMenuAc(m).length); }
         function otherMenuTotalOf(m) { return (m.total !== undefined && m.total !== null) ? (Number(m.total) || 0) : (Number(m.guests) || 0) * (Number(m.pricePerPerson) || 0); }
         // عنوان المنيو بدون أرقام: لو اختير Coffee Break أو Set Menu يظهر اسم النوع، وغير كده العنوان الافتراضي
         function otherMenuTitle(m, fallback) {
@@ -6594,8 +6618,15 @@ ${pages}
                         { const _ttl = otherMenuTitle(m, activeMenus.length > 1 ? 'منيو' : ''); if (_ttl) lines.push(`${_ttl}:`); }
                         if (m.hallName) lines.push(`  القاعة: ${m.hallName}`);
                         if (dt) lines.push(`  الموعد: ${dt}`);
-                        if (guests > 0 || price > 0) lines.push(`  عدد الأفراد: ${guests} × ${fmtEGP(price)} = ${fmtEGP(total)}`);
+                        if (guests > 0 || price > 0) lines.push(`  عدد الأفراد: ${guests} × ${fmtEGP(price)} = ${fmtEGP(total - otherMenuAcTotal(m))}`);
                         if (menuItems.length) lines.push(`  الأصناف: ${menuItems.join('، ')}`);
+                        { const _ac = otherMenuAc(m);
+                          if (_ac.length) {
+                              lines.push('  ألاكارت Green House:');
+                              _ac.forEach(x => lines.push(`    ${x.ar || x.en || ''}${Number(x.qty) > 1 ? ' × ' + Number(x.qty) : ''}: ${fmtEGP((Number(x.price) || 0) * (Number(x.qty) || 0))}`));
+                              lines.push(`  إجمالي الألاكارت: ${fmtEGP(otherMenuAcTotal(m))}`);
+                              lines.push(`  إجمالي المنيو: ${fmtEGP(total)}`);
+                          } }
                         if (menuNotes) lines.push(`  ملاحظات: ${menuNotes}`);
                         if (lMulti && lLast.has(m)) lines.push(`  >> إجمالي يوم ${otherDayLabel(lLast.get(m).date)}: ${fmtEGP(lLast.get(m).total)}`);
                     });
@@ -7267,12 +7298,13 @@ ${pages}
                     </button>
                     <div class="hdr-acc-body hidden" id="hdrAcc_games">${games.map(g => `<a href="${g.url}" target="_blank" rel="noopener" onclick="closeHdrMenus()"><span class="w-8 h-8 rounded-lg ${g.bg} flex items-center justify-center shrink-0"><i data-lucide="${g.icon}" class="w-4 h-4 ${g.color}"></i></span>${g.label}</a>`).join('')}</div>`;
             // محتويات Set Menus وباقات الأفراح: على الموبايل مكانهم هنا بدل أيقونات الهيدر
-            const mvSet = { action: "toggleMenuViewer('set')", icon: 'utensils-crossed', bg: 'bg-amber-50', color: 'text-amber-600', label: 'محتويات Set Menus' };
-            const mvWed = { action: "toggleMenuViewer('wedding')", icon: 'cake', bg: 'bg-pink-50', color: 'text-[#6E1418]', label: 'محتويات باقات الأفراح' };
+            const mvSet = { action: "toggleMenuViewer('set')", icon: 'utensils-crossed', bg: 'bg-amber-50', color: 'text-amber-600', label: 'Set Menus' };
+            const mvWed = { action: "toggleMenuViewer('wedding')", icon: 'cake', bg: 'bg-pink-50', color: 'text-[#6E1418]', label: 'باقات الأفراح' };
+            const mvGh = { action: "toggleMenuViewer('greenhouse')", icon: 'leaf', bg: 'bg-emerald-50', color: 'text-emerald-600', label: 'Green House (ألاكارت)' };
             return acc('export', 'download', 'تصدير ونسخ احتياطي', m.exp)
                  + acc('records', 'folder-open', 'السجلات والأرشيف', m.rec)
                  + acc('tools', 'wrench', 'الأدوات والإدارة', m.tools)
-                 + _hdrItemHtml(mvSet) + _hdrItemHtml(mvWed)
+                 + acc('menus', 'utensils-crossed', 'منيوهات', [mvSet, mvWed, mvGh])
                  + gamesHtml
                  + _hdrItemHtml(theme) + (bio ? _hdrItemHtml(bio) : '') + _hdrItemHtml(about);
         }
@@ -7417,7 +7449,8 @@ ${pages}
 "",
 "8) الحاسبة والإحصائيات",
 "   - حاسبة باقة فرح سريعة لحساب تكلفة الباقة بسرعة.",
-"   - أيقونتان في الشريط العلوي لعرض محتويات الـ Set Menus (والكوفي بريك) ومحتويات باقات الأفراح بأسعارها — للقراءة فقط ومتاحتان لجميع المستخدمين.",
+"   - ثلاث أيقونات في الشريط العلوي لعرض محتويات الـ Set Menus (والكوفي بريك) ومحتويات باقات الأفراح بأسعارها ومنيو Green House (ألاكارت) — للقراءة فقط ومتاحة لجميع المستخدمين (على الموبايل داخل قائمة ⋮ ← منيوهات). منيو Green House فيه بحث، والأسعار شاملة الخدمة والضريبة.",
+"   - في حجز المناسبات الأخرى: داخل المنيو الحر زر \"اختيار من ألاكارت Green House\" لاختيار الأصناف والعدد؛ تظهر كبند منفصل (سعر الصنف × العدد) بجانب سعر الفرد، وتدخل في إجمالي المنيو والمناسبة والطباعة. السعر بيتحفظ وقت الاختيار.",
 "   - إحصائيات الحجوزات لكل القاعات، والإحصائيات المالية (للأدمن).",
 "",
 "9) التصدير والنسخ الاحتياطي",
@@ -7458,7 +7491,7 @@ ${pages}
 "   - إضافة حجوزات جديدة (في الأيام غير المنصرمة).",
 "   - تعديل وحذف ونقل حجوزاته هو فقط قبل موعدها، ونسخ الحجز العادي.",
 "   - التراجع والإعادة، الطباعة، الحاسبة (الأسعار للقراءة فقط).",
-"   - الإشعارات، والأيام الفاضية، وملاحظات الأيام (قراءة)، ومحتويات الـ Set Menus وباقات الأفراح بأسعارها.",
+"   - الإشعارات، والأيام الفاضية، وملاحظات الأيام (قراءة)، ومحتويات الـ Set Menus وباقات الأفراح بأسعارها ومنيو Green House.",
 "   - عرض المحذوفات وسجل التعديلات والأرشيف، وتصدير Excel.",
 "   - لا يرى ملاحظات الأدمن الخاصة ولا التفاصيل المالية الخاصة بالأدمن.",
 "",
@@ -7756,6 +7789,9 @@ ${pages}
                             <button onclick="toggleMenuViewer('wedding')" class="hdr-mv-btn sm:inline-block relative p-1.5 sm:p-2.5 text-slate-500 hover:text-[#6E1418] hover:bg-slate-100 rounded-xl transition-all shrink-0" title="محتويات باقات الأفراح">
                                 <i data-lucide="cake" class="w-[18px] h-[18px] sm:w-5 sm:h-5"></i>
                             </button>
+                            <button onclick="toggleMenuViewer('greenhouse')" class="hdr-mv-btn sm:inline-block relative p-1.5 sm:p-2.5 text-slate-500 hover:text-[#6E1418] hover:bg-slate-100 rounded-xl transition-all shrink-0" title="Green House (ألاكارت)">
+                                <i data-lucide="leaf" class="w-[18px] h-[18px] sm:w-5 sm:h-5"></i>
+                            </button>
                             <div class="flex items-center bg-slate-100 rounded-xl p-0.5 gap-0.5 shrink-0">
                                 <button onclick="performUndo()" ${moveUndoStack.length === 0 ? 'disabled' : ''} class="p-1.5 sm:p-2 text-slate-500 hover:text-[#6E1418] hover:bg-white rounded-lg transition-all disabled:opacity-30 disabled:cursor-not-allowed disabled:hover:bg-transparent disabled:hover:text-slate-500" title="تراجع عن آخر نقل">
                                     <i data-lucide="undo-2" class="w-4 h-4 sm:w-5 sm:h-5"></i>
@@ -7776,6 +7812,9 @@ ${pages}
                             </button>
                             <button onclick="toggleMenuViewer('wedding')" class="hdr-mv-btn sm:inline-block relative p-1.5 sm:p-2.5 text-slate-500 hover:text-[#6E1418] hover:bg-slate-100 rounded-xl transition-all shrink-0" title="محتويات باقات الأفراح">
                                 <i data-lucide="cake" class="w-[18px] h-[18px] sm:w-5 sm:h-5"></i>
+                            </button>
+                            <button onclick="toggleMenuViewer('greenhouse')" class="hdr-mv-btn sm:inline-block relative p-1.5 sm:p-2.5 text-slate-500 hover:text-[#6E1418] hover:bg-slate-100 rounded-xl transition-all shrink-0" title="Green House (ألاكارت)">
+                                <i data-lucide="leaf" class="w-[18px] h-[18px] sm:w-5 sm:h-5"></i>
                             </button>
                             ${renderGcHeaderBtnHtml()}
                             <button onclick="toggleNotificationsModal()" class="relative p-2 sm:p-2.5 text-slate-500 hover:text-[#6E1418] hover:bg-slate-100 rounded-xl transition-all shrink-0" title="الإشعارات">
@@ -9399,7 +9438,7 @@ ${pages}
                             <input type="number" class="other-menu-price" min="0" step="any" value="${m.pricePerPerson || ''}" oninput="recalcOtherMenuTotal(${mi})">
                         </div>
                     </div>
-                    <div class="other-menu-total text-xs font-bold text-[#6E1418] bg-white/70 rounded-lg px-2.5 py-1.5 border border-amber-100">الإجمالي: ${fmtEGP((m.guests || 0) * (m.pricePerPerson || 0))}</div>
+                    <div class="other-menu-total text-xs font-bold text-[#6E1418] bg-white/70 rounded-lg px-2.5 py-1.5 border border-amber-100">${otherMenuTotalLabel(m.guests || 0, m.pricePerPerson || 0, otherMenuAcTotal(m))}</div>
                     <div class="other-menu-items space-y-2">
                         ${(m.items && m.items.length ? m.items : ['']).map((item, ii) => `
                             <div class="flex items-start gap-2">
@@ -9413,8 +9452,201 @@ ${pages}
                     <button type="button" onclick="addOtherMenuItem(${mi})" class="text-xs font-bold text-[#A88A45] hover:text-[#8f753a] flex items-center gap-1">
                         <i data-lucide="plus" class="w-3.5 h-3.5"></i> إضافة صنف
                     </button>
+                    ${otherMenuAcFormHtml(m, mi, kind === 'free')}
                     <textarea class="other-menu-block-notes" rows="2" placeholder="أي تفاصيل إضافية عن هذا المنيو...">${escapeHtml(m.notes || '')}</textarea>
                 </div>`;
+        }
+
+        // ═══════════════════ منيو Green House (ألاكارت) ═══════════════════
+        // البيانات بتتحمّل من greenhouse_data.js (نفس فولدر Restaevents.html على GitHub Pages) — نفس الملف اللي صفحة المنيو بتقرأ منه،
+        // فأي تعديل أسعار هناك بيظهر هنا تلقائيًا. الحجز بياخد نسخة من السعر وقت الاختيار.
+        let _ghPromise = null;
+        function loadGreenhouseMenu() {
+            if (typeof MENU_SECTIONS !== 'undefined' && Array.isArray(MENU_SECTIONS)) return Promise.resolve(MENU_SECTIONS);
+            if (_ghPromise) return _ghPromise;
+            _ghPromise = new Promise((resolve, reject) => {
+                const s = document.createElement('script');
+                s.src = 'greenhouse_data.js?t=' + Math.floor(Date.now() / 60000);
+                s.onload = () => (typeof MENU_SECTIONS !== 'undefined' && Array.isArray(MENU_SECTIONS)) ? resolve(MENU_SECTIONS) : reject(new Error('no data'));
+                s.onerror = () => reject(new Error('load failed'));
+                document.head.appendChild(s);
+            }).catch(e => { _ghPromise = null; throw e; });
+            return _ghPromise;
+        }
+        function ghItemKey(sec, it) { return String(sec.id) + '|' + String(it.en || it.ar || '').trim(); }
+        function ghDescHtml(t) { return escapeHtml(String(t || '')).replace(/\n/g, '<br>'); }
+
+        function otherMenuTotalLabel(g, p, ac) {
+            const per = (Number(g) || 0) * (Number(p) || 0);
+            return 'الإجمالي: ' + fmtEGP(per + (Number(ac) || 0)) + (ac > 0 ? ` (الأفراد ${fmtEGP(per)} + ألاكارت ${fmtEGP(ac)})` : '');
+        }
+        function otherMenuAcFromBlock(block) {
+            const el = block && block.querySelector('.other-menu-ac');
+            if (!el || !el.value) return 0;
+            try { return otherMenuAcTotal({ alacarte: JSON.parse(el.value) }); } catch (e) { return 0; }
+        }
+        function otherMenuAcFormHtml(m, mi, canAdd) {
+            const ac = otherMenuAc(m);
+            if (!ac.length && !canAdd) return '';
+            const stepBtn = 'w-6 h-6 shrink-0 flex items-center justify-center rounded-md bg-slate-100 text-slate-600 hover:bg-slate-200 font-black text-sm leading-none';
+            const rows = ac.map((x, ai) => `
+                <div class="flex items-center gap-1.5 bg-white/80 border border-amber-100 rounded-lg px-2 py-1">
+                    <span class="flex-1 min-w-0 text-xs font-bold text-slate-700" dir="auto" style="overflow-wrap:anywhere">${escapeHtml(x.ar || x.en || '')}<span class="text-[10px] font-bold text-slate-400 mr-1">${fmtEGP(x.price)}</span></span>
+                    <button type="button" onclick="otherAcQty(${mi},${ai},-1)" class="${stepBtn}">−</button>
+                    <span class="text-xs font-black w-5 text-center">${Number(x.qty) || 1}</span>
+                    <button type="button" onclick="otherAcQty(${mi},${ai},1)" class="${stepBtn}">+</button>
+                    <span class="text-xs font-black text-[#6E1418] shrink-0 min-w-[3.5rem] text-left">${fmtEGP((Number(x.price) || 0) * (Number(x.qty) || 0))}</span>
+                    <button type="button" onclick="otherAcRemove(${mi},${ai})" class="p-1 text-red-400 hover:text-red-600 hover:bg-red-50 rounded-lg shrink-0" title="حذف الصنف"><i data-lucide="x" class="w-3.5 h-3.5"></i></button>
+                </div>`).join('');
+            return `<div class="other-menu-ac-wrap space-y-1.5">
+                <input type="hidden" class="other-menu-ac" value="${escapeHtml(JSON.stringify(ac))}">
+                ${ac.length ? `<div class="text-[11px] font-black text-[#A88A45] flex items-center gap-1"><i data-lucide="leaf" class="w-3.5 h-3.5"></i> ألاكارت Green House</div>${rows}
+                <div class="flex justify-between text-xs font-black text-[#6E1418] px-1"><span>إجمالي الألاكارت</span><span>${fmtEGP(otherMenuAcTotal({ alacarte: ac }))}</span></div>` : ''}
+                ${canAdd ? `<button type="button" onclick="openGhPicker(${mi})" class="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-700 hover:text-white hover:bg-emerald-700 bg-emerald-50 px-3 py-1.5 rounded-lg transition-colors border border-emerald-200"><i data-lucide="leaf" class="w-3.5 h-3.5"></i> ${ac.length ? 'تعديل أصناف' : 'اختيار من'} ألاكارت Green House</button>` : ''}
+            </div>`;
+        }
+        function otherAcQty(mi, ai, d) {
+            const menus = getOtherMenusFromForm();
+            const m = menus[mi];
+            if (!m || !m.alacarte || !m.alacarte[ai]) return;
+            m.alacarte[ai].qty = Math.max(1, (Number(m.alacarte[ai].qty) || 1) + d);
+            m.total = (Number(m.guests) || 0) * (Number(m.pricePerPerson) || 0) + otherMenuAcTotal(m);
+            renderOtherEventMenus(menus);
+        }
+        function otherAcRemove(mi, ai) {
+            const menus = getOtherMenusFromForm();
+            const m = menus[mi];
+            if (!m || !m.alacarte || !m.alacarte[ai]) return;
+            m.alacarte.splice(ai, 1);
+            if (!m.alacarte.length) delete m.alacarte;
+            m.total = (Number(m.guests) || 0) * (Number(m.pricePerPerson) || 0) + otherMenuAcTotal(m);
+            renderOtherEventMenus(menus);
+        }
+
+        // ─── نافذة اختيار أصناف الألاكارت لمنيو معيّن ───
+        let _ghPick = null;
+        function openGhPicker(mi) {
+            const menus = getOtherMenusFromForm();
+            const m = menus[mi];
+            if (!m) return;
+            const old = document.getElementById('ghPickerDialog');
+            if (old) old.remove();
+            _ghPick = { mi: mi, qty: new Map(), ext: new Map(), flat: [] };
+            otherMenuAc(m).forEach(x => { _ghPick.qty.set(x.key, Number(x.qty) || 0); _ghPick.ext.set(x.key, x); });
+            const ov = document.createElement('div');
+            ov.id = 'ghPickerDialog';
+            ov.className = 'fixed inset-0 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-3';
+            ov.style.zIndex = '210';
+            ov.setAttribute('dir', 'rtl');
+            ov.innerHTML = `<div class="bg-white text-slate-800 rounded-2xl shadow-2xl w-full max-w-md flex flex-col" style="max-height:90vh">
+                <div class="px-4 py-3 border-b border-slate-100 flex items-center justify-between gap-2">
+                    <div class="font-black text-[#6E1418] text-sm flex items-center gap-1.5"><i data-lucide="leaf" class="w-4 h-4"></i> ألاكارت Green House</div>
+                    <button type="button" onclick="ghPickClose()" class="w-8 h-8 flex items-center justify-center rounded-full bg-slate-50 hover:bg-slate-200"><i data-lucide="x" class="w-4 h-4 text-slate-500"></i></button>
+                </div>
+                <div id="ghPickBody" class="flex-1 overflow-y-auto"><div class="mv-empty" style="text-align:center;font-size:12px;color:#94a3b8;font-weight:700;padding:24px 0">جاري تحميل المنيو...</div></div>
+                <div class="px-4 py-3 border-t border-slate-100 flex items-center gap-2">
+                    <div class="flex-1 text-xs font-black text-[#6E1418]">إجمالي الألاكارت: <span id="ghPickTotal">${fmtEGP(0)}</span></div>
+                    <button type="button" onclick="ghPickConfirm()" class="text-sm font-bold text-white bg-[#6E1418] hover:bg-[#561013] px-4 py-2 rounded-xl">تأكيد</button>
+                    <button type="button" onclick="ghPickClose()" class="text-sm font-bold text-slate-600 hover:bg-slate-100 px-3 py-2 rounded-xl">إلغاء</button>
+                </div>
+            </div>`;
+            ov.addEventListener('click', ev => { if (ev.target === ov) ghPickClose(); });
+            document.body.appendChild(ov);
+            if (typeof lucide !== 'undefined') refreshIcons('ghPickerDialog');
+            loadGreenhouseMenu().then(sections => {
+                if (!_ghPick || !document.getElementById('ghPickBody')) return;
+                ghPickRender(sections);
+            }).catch(() => {
+                ghPickClose();
+                showToast('تعذّر تحميل منيو Green House — تأكد من الاتصال وإن greenhouse_data.js بجانب Restaevents.html', 'error');
+            });
+        }
+        function ghPickRender(sections) {
+            const body = document.getElementById('ghPickBody');
+            if (!body) return;
+            const flat = _ghPick.flat = [];
+            const secsHtml = sections.map(sec => {
+                const rows = (sec.items || []).map(it => {
+                    const idx = flat.length;
+                    const key = ghItemKey(sec, it);
+                    flat.push({ key: key, sec: sec, it: it });
+                    const q = _ghPick.qty.get(key) || 0;
+                    const q2 = [it.ar, it.en, it.descAr, it.descEn].join(' ').toLowerCase();
+                    return `<div class="gh-row flex items-center gap-2 px-3 py-2 border-b border-slate-100" data-i="${idx}" data-q="${escapeHtml(q2)}">
+                        <div class="flex-1 min-w-0">
+                            <div class="text-[13px] font-black text-slate-800" style="overflow-wrap:anywhere">${escapeHtml(it.ar || it.en)}</div>
+                            <div class="text-[10.5px] font-bold text-slate-400" dir="ltr" style="text-align:right">${escapeHtml(String(it.en || '').trim())}</div>
+                        </div>
+                        <div class="text-xs font-black text-[#6E1418] shrink-0">${fmtEGP(it.price)}</div>
+                        <button type="button" data-act="dec" data-i="${idx}" class="w-7 h-7 shrink-0 flex items-center justify-center rounded-lg bg-slate-100 text-slate-600 hover:bg-slate-200 font-black">−</button>
+                        <span class="gh-qty text-sm font-black w-5 text-center ${q > 0 ? 'text-[#6E1418]' : 'text-slate-300'}">${q}</span>
+                        <button type="button" data-act="inc" data-i="${idx}" class="w-7 h-7 shrink-0 flex items-center justify-center rounded-lg bg-[#6E1418] text-white hover:opacity-90 font-black">+</button>
+                    </div>`;
+                }).join('');
+                return `<div class="gh-sec" data-sec="${escapeHtml(sec.id)}"><div class="gh-sec-title px-3 py-1.5 text-[11px] font-black text-[#A88A45] bg-slate-50 border-b border-slate-100 sticky" style="top:54px">${escapeHtml(sec.ar || '')} · ${escapeHtml(sec.en || '')}</div>${rows}</div>`;
+            }).join('');
+            body.innerHTML = `<div class="p-2.5 border-b border-slate-100 sticky top-0 bg-white z-10"><input type="search" id="ghPickSearch" placeholder="بحث في المنيو..." class="w-full text-sm rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 outline-none focus:border-[#A88A45]"></div>${secsHtml}<div id="ghPickNone" class="hidden mv-empty" style="text-align:center;font-size:12px;color:#94a3b8;font-weight:700;padding:16px 0">لا توجد نتائج</div>`;
+            body.onclick = ev => {
+                const btn = ev.target.closest && ev.target.closest('button[data-act]');
+                if (!btn || !_ghPick) return;
+                const f = _ghPick.flat[+btn.dataset.i];
+                if (!f) return;
+                const cur = _ghPick.qty.get(f.key) || 0;
+                const next = Math.max(0, cur + (btn.dataset.act === 'inc' ? 1 : -1));
+                _ghPick.qty.set(f.key, next);
+                const row = btn.closest('.gh-row');
+                const qEl = row && row.querySelector('.gh-qty');
+                if (qEl) { qEl.textContent = next; qEl.classList.toggle('text-[#6E1418]', next > 0); qEl.classList.toggle('text-slate-300', next === 0); }
+                ghPickUpdateTotal();
+            };
+            const si = document.getElementById('ghPickSearch');
+            if (si) si.addEventListener('input', () => {
+                const q = si.value.trim().toLowerCase();
+                let any = false;
+                body.querySelectorAll('.gh-sec').forEach(sec => {
+                    let n = 0;
+                    sec.querySelectorAll('.gh-row').forEach(r => { const hit = !q || r.dataset.q.indexOf(q) !== -1; r.classList.toggle('hidden', !hit); if (hit) n++; });
+                    sec.classList.toggle('hidden', n === 0);
+                    if (n) any = true;
+                });
+                const none = document.getElementById('ghPickNone');
+                if (none) none.classList.toggle('hidden', any);
+            });
+            ghPickUpdateTotal();
+        }
+        function ghPickItems() {
+            if (!_ghPick) return [];
+            const out = [];
+            const seen = new Set();
+            _ghPick.flat.forEach(f => {
+                seen.add(f.key);
+                const qty = _ghPick.qty.get(f.key) || 0;
+                if (qty > 0) out.push({ key: f.key, ar: f.it.ar || '', en: String(f.it.en || '').trim(), price: Number(f.it.price) || 0, qty: qty });
+            });
+            // أصناف اتحفظت قبل كده ومبقتش موجودة في المنيو الحالي: نحتفظ بيها بنفس سعرها
+            _ghPick.ext.forEach((x, key) => { const qty = _ghPick.qty.get(key) || 0; if (!seen.has(key) && qty > 0) out.push(Object.assign({}, x, { qty: qty })); });
+            return out;
+        }
+        function ghPickUpdateTotal() {
+            const el = document.getElementById('ghPickTotal');
+            if (el) el.textContent = fmtEGP(ghPickItems().reduce((s, x) => s + x.price * x.qty, 0));
+        }
+        function ghPickClose() {
+            const ov = document.getElementById('ghPickerDialog');
+            if (ov) ov.remove();
+            _ghPick = null;
+        }
+        function ghPickConfirm() {
+            if (!_ghPick) return;
+            const items = ghPickItems();
+            const mi = _ghPick.mi;
+            ghPickClose();
+            const menus = getOtherMenusFromForm();
+            const m = menus[mi];
+            if (!m) return;
+            if (items.length) m.alacarte = items; else delete m.alacarte;
+            m.total = (Number(m.guests) || 0) * (Number(m.pricePerPerson) || 0) + otherMenuAcTotal(m);
+            renderOtherEventMenus(menus);
         }
 
         // كارت لكل يوم في مدى الحجز (يتولد تلقائيًا). التخزين لسه نفس الشكل: قايمة منيوهات، كل منيو بتاريخه.
@@ -9442,7 +9674,7 @@ ${pages}
             let mi = 0;
             const cardHtml = (date, list, isOrphan) => {
                 const blocks = list.map((m, k) => otherMenuBlockHtml(m, mi++, k + 1, isOrphan || list.length > 1)).join('');
-                const dayTotal = list.reduce((s, m) => s + (Number(m.guests) || 0) * (Number(m.pricePerPerson) || 0), 0);
+                const dayTotal = list.reduce((s, m) => s + (Number(m.guests) || 0) * (Number(m.pricePerPerson) || 0) + otherMenuAcTotal(m), 0);
                 return `
                 <div class="other-day-card rounded-2xl border-2 border-[#A88A45]/40 bg-white overflow-hidden" data-day="${date}">
                     <button type="button" onclick="toggleOtherDayCard('${date}')" class="other-day-head w-full flex items-center justify-between gap-2 bg-[#6E1418] text-white px-4 py-2.5 text-right">
@@ -9564,7 +9796,7 @@ ${pages}
                 let t = 0;
                 card.querySelectorAll('.other-menu-block').forEach(b => {
                     const g = b.querySelector('.other-menu-guests'), p = b.querySelector('.other-menu-price');
-                    t += (g ? (parseFloat(g.value) || 0) : 0) * (p ? (parseFloat(p.value) || 0) : 0);
+                    t += (g ? (parseFloat(g.value) || 0) : 0) * (p ? (parseFloat(p.value) || 0) : 0) + otherMenuAcFromBlock(b);
                 });
                 const el = card.querySelector('.other-day-total-val');
                 if (el) el.textContent = fmtEGP(t);
@@ -9694,7 +9926,7 @@ ${pages}
             if (!totalEl) return;
             const guests = guestsEl ? (parseFloat(guestsEl.value) || 0) : 0;
             const price = priceEl ? (parseFloat(priceEl.value) || 0) : 0;
-            totalEl.textContent = 'الإجمالي: ' + fmtEGP(guests * price);
+            totalEl.textContent = otherMenuTotalLabel(guests, price, otherMenuAcFromBlock(block));
             recalcOtherDayTotals();
             recalcOtherPayments();
         }
@@ -9706,7 +9938,11 @@ ${pages}
                 const hall = findHall(hallId);
                 const guests = block.querySelector('.other-menu-guests') ? (parseFloat(block.querySelector('.other-menu-guests').value) || 0) : 0;
                 const pricePerPerson = block.querySelector('.other-menu-price') ? (parseFloat(block.querySelector('.other-menu-price').value) || 0) : 0;
-                return {
+                const acEl = block.querySelector('.other-menu-ac');
+                let ac = [];
+                try { ac = acEl && acEl.value ? JSON.parse(acEl.value) : []; } catch (e) { ac = []; }
+                const acTotal = otherMenuAcTotal({ alacarte: ac });
+                const menuObj = {
                     date:           block.querySelector('.other-menu-date') ? block.querySelector('.other-menu-date').value : '',
                     time:           block.querySelector('.other-menu-time') ? block.querySelector('.other-menu-time').value : '',
                     hallId:         hallId,
@@ -9716,10 +9952,12 @@ ${pages}
                     _kind:          block.dataset.kind || '',
                     guests:         guests,
                     pricePerPerson: pricePerPerson,
-                    total:          guests * pricePerPerson,
+                    total:          guests * pricePerPerson + acTotal,
                     items:          Array.from(block.querySelectorAll('.other-menu-item')).map(inp => inp.value.trim()).filter(v => v),
                     notes:          block.querySelector('.other-menu-block-notes') ? block.querySelector('.other-menu-block-notes').value.trim() : ''
                 };
+                if (ac.length) menuObj.alacarte = ac;
+                return menuObj;
             });
         }
 
@@ -10846,6 +11084,7 @@ ${pages}
             const title = document.getElementById('menuViewerTitle');
             const sub = document.getElementById('menuViewerSub');
             if (!body) return;
+            if (kind === 'greenhouse') { renderGreenhouseViewer(body, title, sub); return; }
             let html = '';
             if (kind === 'wedding') {
                 if (title) title.textContent = 'باقات الأفراح';
@@ -10864,6 +11103,58 @@ ${pages}
             }
             body.innerHTML = `<button type="button" id="mvToggleAllBtn" class="mv-all" onclick="mvToggleAll()">فتح الكل</button>${html}`;
             if (typeof lucide !== "undefined") refreshIcons('menuViewerModal');
+        }
+
+        // عرض منيو Green House (ألاكارت) — قراءة فقط لجميع المستخدمين
+        function renderGreenhouseViewer(body, title, sub) {
+            if (title) title.textContent = 'Green House';
+            if (sub) sub.textContent = 'منيو الألاكارت — الأسعار شاملة 12% خدمة و14% ضريبة';
+            body.innerHTML = '<div class="mv-empty">جاري تحميل المنيو...</div>';
+            loadGreenhouseMenu().then(sections => {
+                if (_menuViewerKind !== 'greenhouse') return;
+                const cards = sections.map(sec => {
+                    const items = sec.items || [];
+                    const rows = items.map(it => {
+                        const q = [it.ar, it.en, it.descAr, it.descEn].join(' ').toLowerCase();
+                        return `<div class="mv-ac-row" data-q="${escapeHtml(q)}">
+                            <div class="mv-ac-main">
+                                <div class="mv-ac-ar">${escapeHtml(it.ar || it.en)}</div>
+                                <div class="mv-ac-en" dir="ltr">${escapeHtml(String(it.en || '').trim())}</div>
+                                ${it.descAr ? `<div class="mv-ac-desc">${ghDescHtml(it.descAr)}</div>` : ''}
+                            </div>
+                            <div class="mv-ac-price">${fmtEGP(it.price)}</div>
+                        </div>`;
+                    }).join('');
+                    return `<div class="mv-card mv-ac-sec">
+                        <button type="button" class="mv-head" onclick="mvToggleCard(this)">
+                            <span class="mv-name">${escapeHtml(sec.ar || '')} · ${escapeHtml(sec.en || '')}<span class="mv-count">${items.length} صنف</span></span>
+                            <i data-lucide="chevron-down" class="w-4 h-4 mv-chev"></i>
+                        </button>
+                        <div class="mv-body">${rows}</div>
+                    </div>`;
+                }).join('');
+                body.innerHTML = `<div style="display:flex;gap:6px;align-items:center;margin-bottom:8px">
+                        <input type="search" id="ghViewSearch" placeholder="بحث في المنيو..." class="mv-ac-search">
+                        <button type="button" id="mvToggleAllBtn" class="mv-all" style="margin:0;white-space:nowrap" onclick="mvToggleAll()">فتح الكل</button>
+                    </div>${cards}<div id="ghViewNone" class="mv-empty hidden">لا توجد نتائج</div>`;
+                const si = document.getElementById('ghViewSearch');
+                if (si) si.addEventListener('input', () => {
+                    const q = si.value.trim().toLowerCase();
+                    let any = false;
+                    body.querySelectorAll('.mv-ac-sec').forEach(card => {
+                        let n = 0;
+                        card.querySelectorAll('.mv-ac-row').forEach(r => { const hit = !q || r.dataset.q.indexOf(q) !== -1; r.classList.toggle('hidden', !hit); if (hit) n++; });
+                        card.classList.toggle('hidden', n === 0);
+                        if (q && n) card.classList.add('open');
+                        if (n) any = true;
+                    });
+                    const none = document.getElementById('ghViewNone');
+                    if (none) none.classList.toggle('hidden', any);
+                });
+                if (typeof lucide !== 'undefined') refreshIcons('menuViewerModal');
+            }).catch(() => {
+                body.innerHTML = '<div class="mv-empty">تعذّر تحميل منيو Green House — تأكد من الاتصال بالإنترنت وإن ملف greenhouse_data.js بجانب Restaevents.html</div>';
+            });
         }
 
         // ═══════════════════ إعدادات Set Menus (أدمن فقط) ═══════════════════
