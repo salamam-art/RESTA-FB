@@ -2964,8 +2964,20 @@ html:has(.modal-backdrop:not(.hidden)) { overflow: hidden; }
         display: flex; align-items: center; justify-content: center; gap: .625rem;
         flex: 1 1 auto; min-width: 0; order: 2; padding-inline: 1rem;
     }
-    html .hdr-cal-nav select.free-hall-select { flex: 0 0 180px; width: 180px; max-width: 180px; }
+    html .hdr-cal-nav select.free-hall-select { flex: 0 1 180px; width: 180px; max-width: 180px; min-width: 120px; }
     html .dash-cal-nav { display: none; }
+
+}
+
+/* كل شاشات الكمبيوتر والتابلت (640px وأكبر): مجموعة الأيقونات ما تتزنقش + مسافات وحشوة أصغر. الموبايل (أقل من 640px) بدون تغيير */
+@media (min-width: 640px) {
+    /* مجموعة الأيقونات: ما تتزنقش (زر الخروج ما يدخلش تحت شريط الشهر) + مسافات وحشوة أصغر */
+    html header.glass-panel > div.max-w-7xl > div:not(.hdr-cal-nav) { flex-shrink: 0; gap: 2px; }
+    html header.glass-panel > div.max-w-7xl > div:not(.hdr-cal-nav) > button,
+    html header.glass-panel > div.max-w-7xl > div:not(.hdr-cal-nav) > .hdr-dd > button,
+    html header.glass-panel > div.max-w-7xl > div:not(.hdr-cal-nav) > #syncDropdownContainer > button { padding: 8px; }
+    html header.glass-panel > div.max-w-7xl > div:not(.hdr-cal-nav) > div.w-px { margin-inline: 2px; }
+    html header.glass-panel > div.max-w-7xl > div:not(.hdr-cal-nav) > button[onclick="logout()"] { padding: 8px 12px; }
 }
 @media (min-width: 1024px) {
     html main.max-w-7xl { padding-top: .75rem; }
