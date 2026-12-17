@@ -329,9 +329,54 @@
             return dateStr < todayStr;
         }
 
+        // ─── أكتر من رقم تليفون للعميل: بيتخزنوا في نفس خانة phone مفصولين بـ " / " ───
+        function splitPhones(str) {
+            return String(str || '').split(/[\/\n،,؛;|]+/).map(x => x.trim()).filter(Boolean);
+        }
+        function _bkPhoneRowHtml(v) {
+            return `<div class="flex items-center gap-2">
+                <input type="tel" class="bk-phone-in flex-1" dir="ltr" style="text-align:right" placeholder="مثال: 01xxxxxxxxx" value="${escapeHtml(v || '')}" oninput="bkPhonesSync()">
+                <button type="button" onclick="removeBkPhoneRow(this)" title="حذف الرقم" class="shrink-0 w-8 h-8 flex items-center justify-center text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-all">✕</button>
+            </div>`;
+        }
+        function bkPhonesSync() {
+            const f = document.getElementById('globalBookingForm');
+            if (!f || !f.phone) return;
+            f.phone.value = Array.from(document.querySelectorAll('#bkPhoneRows .bk-phone-in')).map(i => i.value.trim()).filter(Boolean).join(' / ');
+        }
+        function bkPhonesLoad() {
+            const f = document.getElementById('globalBookingForm');
+            const box = document.getElementById('bkPhoneRows');
+            if (!f || !f.phone || !box) return;
+            const list = splitPhones(f.phone.value);
+            box.innerHTML = (list.length ? list : ['']).map(_bkPhoneRowHtml).join('');
+        }
+        function addBkPhoneRow() {
+            const box = document.getElementById('bkPhoneRows');
+            if (!box) return;
+            box.insertAdjacentHTML('beforeend', _bkPhoneRowHtml(''));
+            const ins = box.querySelectorAll('.bk-phone-in');
+            if (ins.length) ins[ins.length - 1].focus();
+        }
+        function removeBkPhoneRow(btn) {
+            const box = document.getElementById('bkPhoneRows');
+            const row = btn && btn.parentElement;
+            if (!box || !row) return;
+            if (box.children.length <= 1) { const i = row.querySelector('input'); if (i) i.value = ''; }
+            else row.remove();
+            bkPhonesSync();
+        }
+        document.addEventListener('reset', (e) => {
+            if (e.target && e.target.id === 'globalBookingForm') setTimeout(bkPhonesLoad, 0);
+        }, true);
+        (function () {
+            const init = () => bkPhonesLoad();
+            if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
+        })();
+
         function getWhatsAppLink(phone) {
             if (!phone) return '';
-            let digits = String(phone).replace(/\D/g, '');
+            let digits = String(splitPhones(phone)[0] || '').replace(/\D/g, '');
             if (!digits) return '';
             if (digits.startsWith('0')) digits = '20' + digits.slice(1);
             else if (!digits.startsWith('20')) digits = '20' + digits;
@@ -2710,27 +2755,6 @@
             if (inp && !window.matchMedia('(pointer: coarse)').matches) setTimeout(() => inp.focus(), 50);
         }
 
-        // ── اللينكات داخل رسايل الشات ──
-        // بنستخدم <a target="_blank"> حقيقي (مش window.open) لأن بعض تطبيقات الـ WebView بتمنع window.open
-        function _chatAppendText(el, text, onPlain) {
-            const plain = onPlain || (part => el.appendChild(document.createTextNode(part)));
-            String(text).split(/((?:https?:\/\/|www\.)[^\s<>"]+)/i).forEach((part, i) => {
-                if (!part) return;
-                if (i % 2 === 0) { plain(part); return; }
-                const url = part.replace(/[.,;:!?)\]}'»،؛؟]+$/, '');
-                const a = document.createElement('a');
-                a.href = /^www\./i.test(url) ? 'https://' + url : url;
-                a.textContent = url;
-                a.target = '_blank';
-                a.rel = 'noopener noreferrer';
-                a.dir = 'ltr';
-                a.style.cssText = 'text-decoration:underline;word-break:break-all;unicode-bidi:isolate;color:inherit;font-weight:700';
-                a.onclick = e => e.stopPropagation();
-                el.appendChild(a);
-                if (url.length < part.length) plain(part.slice(url.length));
-            });
-        }
-
         function _appendChatMessage(m) {
             const box = document.getElementById('chatMessages');
             if (!box) return;
@@ -2753,7 +2777,7 @@
             const txt = document.createElement('div');
             txt.style.whiteSpace = 'pre-wrap';
             txt.style.wordBreak = 'break-word';
-            _chatAppendText(txt, String(m.text || ''));
+            txt.textContent = String(m.text || '');
             const time = document.createElement('div');
             time.className = 'text-[10px] mt-1 ' + (mine ? 'text-white/70' : 'text-slate-400');
             time.textContent = _fmtLogTime(ts);
@@ -5410,7 +5434,7 @@
                                 <div class="grid grid-cols-2 gap-3 text-sm text-slate-600 bg-slate-50 p-3 rounded-xl border border-slate-100">
                                     <div class="flex items-center gap-2"><div class="w-6 h-6 rounded bg-white shadow-sm flex items-center justify-center shrink-0"><i data-lucide="clock" class="w-3.5 h-3.5 text-[#A88A45]"></i></div> <span class="font-bold">${b.eventType === 'photoshoot' ? (b.photoshoot && b.photoshoot.sub === 'prep' ? '📷 غرفة تجهيز' + (b.photoshoot.room ? ' - غرفة ' + escapeHtml(b.photoshoot.room) : '') : '📷 فوتوسيشن') : (b.startTime || 'يوم كامل') + ' - ' + (b.endTime || 'يوم كامل')}</span></div>
                                     <div class="flex items-center gap-2"><div class="w-6 h-6 rounded bg-white shadow-sm flex items-center justify-center shrink-0"><i data-lucide="user" class="w-3.5 h-3.5 text-[#A88A45]"></i></div> <span class="font-medium truncate">${escapeHtml(_empName(b)) || 'غير محدد'}</span></div>
-                                    <div class="flex items-center gap-2 col-span-2">${b.phone ? `<a href="tel:${escapeHtml(b.phone)}" class="flex items-center gap-2 group" title="اتصال بـ ${escapeHtml(b.phone)}"><div class="w-6 h-6 rounded bg-white shadow-sm flex items-center justify-center shrink-0 group-hover:bg-green-50 group-active:bg-green-100 transition-colors"><i data-lucide="phone" class="w-3.5 h-3.5 text-[#A88A45] group-hover:text-green-600 transition-colors"></i></div><span class="font-medium font-mono dir-ltr group-hover:text-green-600 transition-colors underline-offset-2 group-hover:underline">${escapeHtml(b.phone)}</span></a><a href="${getWhatsAppLink(b.phone)}" target="_blank" rel="noopener" onclick="event.stopPropagation()" class="flex items-center justify-center shrink-0 group/wa" title="واتساب ${escapeHtml(b.phone)}"><div class="w-6 h-6 rounded bg-white shadow-sm flex items-center justify-center shrink-0 group-hover/wa:bg-green-50 group-active/wa:bg-green-100 transition-colors"><svg viewBox="0 0 24 24" class="w-3.5 h-3.5 fill-[#A88A45] group-hover/wa:fill-green-600 transition-colors"><path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21h.01c5.46 0 9.91-4.45 9.91-9.91 0-2.65-1.03-5.14-2.9-7.01A9.82 9.82 0 0012.04 2m0 1.67a8.2 8.2 0 018.24 8.24c0 4.55-3.7 8.24-8.25 8.24a8.2 8.2 0 01-4.19-1.15l-.3-.18-3.12.82.83-3.04-.2-.31a8.18 8.18 0 01-1.26-4.38c0-4.55 3.7-8.24 8.25-8.24m-4.53 4.72c-.16 0-.42.06-.64.31s-.85.83-.85 2.03.87 2.36.99 2.52c.12.16 1.7 2.6 4.13 3.64.58.25 1.03.4 1.38.51.58.19 1.11.16 1.53.1.47-.07 1.44-.59 1.64-1.16.2-.57.2-1.06.14-1.16-.06-.1-.22-.16-.47-.28s-1.44-.71-1.66-.79-.39-.12-.55.12c-.16.24-.63.79-.77.95-.14.16-.28.18-.53.06-.24-.12-1.02-.38-1.95-1.2-.72-.64-1.2-1.44-1.35-1.68-.14-.24-.02-.37.11-.5.11-.11.24-.28.36-.42.12-.14.16-.24.24-.4.08-.16.04-.3-.02-.42-.06-.12-.55-1.35-.76-1.84-.2-.48-.4-.42-.55-.42h-.47" /></svg></div></a>` : `<div class="w-6 h-6 rounded bg-white shadow-sm flex items-center justify-center shrink-0"><i data-lucide="phone" class="w-3.5 h-3.5 text-[#A88A45]"></i></div><span class="font-medium text-slate-400">لا يوجد رقم</span>`}</div>
+                                    <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5 col-span-2">${splitPhones(b.phone).length ? splitPhones(b.phone).map(p => `<span class="inline-flex items-center gap-2"><a href="tel:${escapeHtml(p)}" class="flex items-center gap-2 group" title="اتصال بـ ${escapeHtml(p)}"><div class="w-6 h-6 rounded bg-white shadow-sm flex items-center justify-center shrink-0 group-hover:bg-green-50 group-active:bg-green-100 transition-colors"><i data-lucide="phone" class="w-3.5 h-3.5 text-[#A88A45] group-hover:text-green-600 transition-colors"></i></div><span class="font-medium font-mono dir-ltr group-hover:text-green-600 transition-colors underline-offset-2 group-hover:underline">${escapeHtml(p)}</span></a><a href="${getWhatsAppLink(p)}" target="_blank" rel="noopener" onclick="event.stopPropagation()" class="flex items-center justify-center shrink-0 group/wa" title="واتساب ${escapeHtml(p)}"><div class="w-6 h-6 rounded bg-white shadow-sm flex items-center justify-center shrink-0 group-hover/wa:bg-green-50 group-active/wa:bg-green-100 transition-colors"><svg viewBox="0 0 24 24" class="w-3.5 h-3.5 fill-[#A88A45] group-hover/wa:fill-green-600 transition-colors"><path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21h.01c5.46 0 9.91-4.45 9.91-9.91 0-2.65-1.03-5.14-2.9-7.01A9.82 9.82 0 0012.04 2m0 1.67a8.2 8.2 0 018.24 8.24c0 4.55-3.7 8.24-8.25 8.24a8.2 8.2 0 01-4.19-1.15l-.3-.18-3.12.82.83-3.04-.2-.31a8.18 8.18 0 01-1.26-4.38c0-4.55 3.7-8.24 8.25-8.24m-4.53 4.72c-.16 0-.42.06-.64.31s-.85.83-.85 2.03.87 2.36.99 2.52c.12.16 1.7 2.6 4.13 3.64.58.25 1.03.4 1.38.51.58.19 1.11.16 1.53.1.47-.07 1.44-.59 1.64-1.16.2-.57.2-1.06.14-1.16-.06-.1-.22-.16-.47-.28s-1.44-.71-1.66-.79-.39-.12-.55.12c-.16.24-.63.79-.77.95-.14.16-.28.18-.53.06-.24-.12-1.02-.38-1.95-1.2-.72-.64-1.2-1.44-1.35-1.68-.14-.24-.02-.37.11-.5.11-.11.24-.28.36-.42.12-.14.16-.24.24-.4.08-.16.04-.3-.02-.42-.06-.12-.55-1.35-.76-1.84-.2-.48-.4-.42-.55-.42h-.47" /></svg></div></a></span>`).join('') : `<div class="w-6 h-6 rounded bg-white shadow-sm flex items-center justify-center shrink-0"><i data-lucide="phone" class="w-3.5 h-3.5 text-[#A88A45]"></i></div><span class="font-medium text-slate-400">لا يوجد رقم</span>`}</div>
                                 </div>
                                 
                                 ${(() => {
@@ -9235,6 +9259,7 @@ ${pages}
             form.querySelector('input[name="timeTo"]').value     = booking.endTime    || '';
             form.querySelector('input[name="company"]').value    = booking.companyName|| '';
             form.querySelector('input[name="phone"]').value      = booking.phone      || '';
+            bkPhonesLoad();
             form.querySelector('input[name="employee"]').value   = booking.employee   || '';
             form.querySelector('textarea[name="notes"]').value   = booking.notes      || '';
             applyAdminNoteField(form, copyOpts ? '' : getAdminNote(booking), 'adminNoteGroup', 'adminNote'); // النسخ بيبدأ بدون ملاحظة خاصة
@@ -13814,13 +13839,13 @@ window.openFromNotification = function (date, bookingId) {
                 el.appendChild(card);
                 return;
             }
-            _chatAppendText(el, text, chunk => chunk.split(/(@[\p{L}\p{N}_]+)/u).forEach(part => {
+            text.split(/(@[\p{L}\p{N}_]+)/u).forEach(part => {
                 if (part.charAt(0) !== '@') { el.appendChild(document.createTextNode(part)); return; }
                 const tag = document.createElement('b');
                 tag.textContent = part;
                 if (!mine) tag.style.color = '#6E1418';
                 el.appendChild(tag);
-            }));
+            });
         }
 
         // ── الرد ──

@@ -789,9 +789,11 @@
                             <input type="text" name="company" required placeholder="أدخل اسم الجهة الحاجزة بدقة">
                         </div>
                         <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
-                            <div class="input-group">
+                            <div class="input-group" id="bkPhonesGroup">
                                 <label>رقم الهاتف</label>
-                                <input type="tel" name="phone" placeholder="مثال: 01xxxxxxxxx">
+                                <input type="text" name="phone" style="display:none" tabindex="-1" autocomplete="off" aria-hidden="true">
+                                <div id="bkPhoneRows" class="space-y-2"></div>
+                                <button type="button" onclick="addBkPhoneRow()" class="mt-2 inline-flex items-center gap-1 text-xs font-bold text-[#6E1418] hover:bg-red-50 border border-slate-200 rounded-lg px-3 py-1.5 transition-all">+ إضافة رقم آخر</button>
                             </div>
                             <div class="input-group">
                                 <label>القائم بالحجز</label>
@@ -1234,7 +1236,7 @@
         <span id="sync-text" class="text-sm font-bold tracking-wide">جاري المزامنة مع السحابة...</span>
     </div>
 
-    <script src="app.js?v=20261216f"></script>
+    <script src="app.js?v=20261216e"></script>
 
     <!-- Hidden file input for backup restore -->
     <input type="file" id="backupFileInput" accept=".json" class="hidden" onchange="handleBackupFileSelected(event)">
