@@ -7328,14 +7328,14 @@ ${pages}
             const bioReg = bioOn && isBiometricRegisteredForCurrentUser();
             const bio = bioOn ? { action: 'toggleBiometricForCurrentUser()', icon: 'fingerprint', bg: bioReg ? 'bg-red-50' : 'bg-slate-100', color: bioReg ? 'text-[#6E1418]' : 'text-slate-600', label: bioReg ? 'إلغاء الدخول بالبصمة' : 'تفعيل الدخول بالبصمة' } : null;
             const games = [
-                { url: 'https://salamam-art.github.io/RESTA-FB/pong.html', icon: 'circle-dot', bg: 'bg-blue-50', color: 'text-blue-600', label: 'Pong' },
-                { url: 'https://salamam-art.github.io/RESTA-FB/snake.html', icon: 'dot', bg: 'bg-green-50', color: 'text-green-600', label: 'Snake' },
-                { url: 'https://salamam-art.github.io/RESTA-FB/space-invaders.html', icon: 'rocket', bg: 'bg-purple-50', color: 'text-purple-600', label: 'Space Invaders' },
-                { url: 'https://salamam-art.github.io/RESTA-FB/solitaire.html', icon: 'spade', bg: 'bg-red-50', color: 'text-red-600', label: 'Solitaire' },
-                { url: 'https://salamam-art.github.io/RESTA-FB/Arkanoid.html', icon: 'brick-wall', bg: 'bg-orange-50', color: 'text-orange-600', label: 'Arkanoid' },
-                { url: 'https://salamam-art.github.io/RESTA-FB/Pac-Man.html', icon: 'ghost', bg: 'bg-yellow-50', color: 'text-yellow-600', label: 'Pac-Man' },
-                { url: 'https://salamam-art.github.io/RESTA-FB/Tetris.html', icon: 'blocks', bg: 'bg-cyan-50', color: 'text-cyan-600', label: 'Tetris' },
-                { url: 'https://salamam-art.github.io/RESTA-FB/roadrush.html', icon: 'car', bg: 'bg-slate-100', color: 'text-slate-600', label: 'Road Rush' }
+                { url: 'https://salamam-art.github.io/RESTA-FB/games/pong.html', icon: 'circle-dot', bg: 'bg-blue-50', color: 'text-blue-600', label: 'Pong' },
+                { url: 'https://salamam-art.github.io/RESTA-FB/games/snake.html', icon: 'dot', bg: 'bg-green-50', color: 'text-green-600', label: 'Snake' },
+                { url: 'https://salamam-art.github.io/RESTA-FB/games/space-invaders.html', icon: 'rocket', bg: 'bg-purple-50', color: 'text-purple-600', label: 'Space Invaders' },
+                { url: 'https://salamam-art.github.io/RESTA-FB/games/solitaire.html', icon: 'spade', bg: 'bg-red-50', color: 'text-red-600', label: 'Solitaire' },
+                { url: 'https://salamam-art.github.io/RESTA-FB/games/Arkanoid.html', icon: 'brick-wall', bg: 'bg-orange-50', color: 'text-orange-600', label: 'Arkanoid' },
+                { url: 'https://salamam-art.github.io/RESTA-FB/games/Pac-Man.html', icon: 'ghost', bg: 'bg-yellow-50', color: 'text-yellow-600', label: 'Pac-Man' },
+                { url: 'https://salamam-art.github.io/RESTA-FB/games/Tetris.html', icon: 'blocks', bg: 'bg-cyan-50', color: 'text-cyan-600', label: 'Tetris' },
+                { url: 'https://salamam-art.github.io/RESTA-FB/games/roadrush.html', icon: 'car', bg: 'bg-slate-100', color: 'text-slate-600', label: 'Road Rush' }
             ];
             const gamesHtml = `<button type="button" class="hdr-acc-head" data-acc="games" onclick="toggleHdrAcc('games', event)">
                         <span class="flex items-center gap-2"><i data-lucide="gamepad-2" class="w-4 h-4"></i>الألعاب</span>
@@ -7896,49 +7896,49 @@ ${pages}
                                     <i data-lucide="gamepad-2" class="w-5 h-5"></i>
                                 </button>
                                 <div id="gamesDropdown" class="sync-dropdown hidden border border-slate-100">
-                                    <a href="https://salamam-art.github.io/RESTA-FB/pong.html" target="_blank" rel="noopener">
+                                    <a href="https://salamam-art.github.io/RESTA-FB/games/pong.html" target="_blank" rel="noopener">
                                         <span class="w-8 h-8 rounded-lg bg-blue-50 flex items-center justify-center shrink-0">
                                             <i data-lucide="circle-dot" class="w-4 h-4 text-blue-600"></i>
                                         </span>
                                         Pong
                                     </a>
-                                    <a href="https://salamam-art.github.io/RESTA-FB/snake.html" target="_blank" rel="noopener">
+                                    <a href="https://salamam-art.github.io/RESTA-FB/games/snake.html" target="_blank" rel="noopener">
                                         <span class="w-8 h-8 rounded-lg bg-green-50 flex items-center justify-center shrink-0">
                                             <i data-lucide="dot" class="w-4 h-4 text-green-600"></i>
                                         </span>
                                         Snake
                                     </a>
-                                    <a href="https://salamam-art.github.io/RESTA-FB/space-invaders.html" target="_blank" rel="noopener">
+                                    <a href="https://salamam-art.github.io/RESTA-FB/games/space-invaders.html" target="_blank" rel="noopener">
                                         <span class="w-8 h-8 rounded-lg bg-purple-50 flex items-center justify-center shrink-0">
                                             <i data-lucide="rocket" class="w-4 h-4 text-purple-600"></i>
                                         </span>
                                         Space Invaders
                                     </a>
-                                    <a href="https://salamam-art.github.io/RESTA-FB/solitaire.html" target="_blank" rel="noopener">
+                                    <a href="https://salamam-art.github.io/RESTA-FB/games/solitaire.html" target="_blank" rel="noopener">
                                         <span class="w-8 h-8 rounded-lg bg-red-50 flex items-center justify-center shrink-0">
                                             <i data-lucide="spade" class="w-4 h-4 text-red-600"></i>
                                         </span>
                                         Solitaire
                                     </a>
-                                    <a href="https://salamam-art.github.io/RESTA-FB/Arkanoid.html" target="_blank" rel="noopener">
+                                    <a href="https://salamam-art.github.io/RESTA-FB/games/Arkanoid.html" target="_blank" rel="noopener">
                                         <span class="w-8 h-8 rounded-lg bg-orange-50 flex items-center justify-center shrink-0">
                                             <i data-lucide="brick-wall" class="w-4 h-4 text-orange-600"></i>
                                         </span>
                                         Arkanoid
                                     </a>
-                                    <a href="https://salamam-art.github.io/RESTA-FB/Pac-Man.html" target="_blank" rel="noopener">
+                                    <a href="https://salamam-art.github.io/RESTA-FB/games/Pac-Man.html" target="_blank" rel="noopener">
                                         <span class="w-8 h-8 rounded-lg bg-yellow-50 flex items-center justify-center shrink-0">
                                             <i data-lucide="ghost" class="w-4 h-4 text-yellow-600"></i>
                                         </span>
                                         Pac-Man
                                     </a>
-                                    <a href="https://salamam-art.github.io/RESTA-FB/Tetris.html" target="_blank" rel="noopener">
+                                    <a href="https://salamam-art.github.io/RESTA-FB/games/Tetris.html" target="_blank" rel="noopener">
                                         <span class="w-8 h-8 rounded-lg bg-cyan-50 flex items-center justify-center shrink-0">
                                             <i data-lucide="blocks" class="w-4 h-4 text-cyan-600"></i>
                                         </span>
                                         Tetris
                                     </a>
-                                    <a href="https://salamam-art.github.io/RESTA-FB/roadrush.html" target="_blank" rel="noopener">
+                                    <a href="https://salamam-art.github.io/RESTA-FB/games/roadrush.html" target="_blank" rel="noopener">
                                         <span class="w-8 h-8 rounded-lg bg-slate-100 flex items-center justify-center shrink-0">
                                             <i data-lucide="car" class="w-4 h-4 text-slate-600"></i>
                                         </span>
