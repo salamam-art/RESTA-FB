@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>لوحة إحصائيات راديو مصر</title>
+<style>
+:root{--bg:#0f1420;--card:#1a2233;--tx:#e8ecf4;--mut:#8a94a8;--ac:#4cc9a0;--bd:#2a3550;--warn:#f0c872;--err:#f2b8b5}
+*{box-sizing:border-box}body{margin:0;font-family:Tahoma,Arial,sans-serif;background:var(--bg);color:var(--tx);padding:16px}
+h1{font-size:1.2rem;margin:0 0 12px}
+.login{max-width:320px;margin:15vh auto;background:var(--card);padding:20px;border-radius:12px;border:1px solid var(--bd)}
+input,select,button{width:100%;padding:10px;margin:6px 0;border-radius:8px;border:1px solid var(--bd);background:#0f1420;color:var(--tx);font:inherit}
+button{background:var(--ac);color:#06241a;font-weight:700;border:0;cursor:pointer}
+button.sec{background:var(--card);color:var(--tx);border:1px solid var(--bd);font-weight:400}
+button:disabled{opacity:.5;cursor:default}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-bottom:14px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:12px}
+.n{font-size:1.6rem;font-weight:700;color:var(--ac)}.l{color:var(--mut);font-size:.8rem}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px;margin-bottom:14px}
+.bar{display:flex;justify-content:space-between;font-size:.85rem;padding:4px 0;border-bottom:1px solid var(--bd)}
+.wrap{overflow-x:auto}table{width:100%;border-collapse:collapse;font-size:.8rem;min-width:720px}
+th,td{padding:8px;border-bottom:1px solid var(--bd);text-align:right;white-space:nowrap}th{color:var(--mut)}
+.hide{display:none}.row{display:flex;gap:8px}.row>*{flex:1}
+.msg{font-size:.85rem;margin:8px 0;min-height:1.2em}.msg.w{color:var(--warn)}.msg.e{color:var(--err)}
+</style>
+</head>
+<body>
+<div class="login" id="login">
+  <h1>دخول الأدمن</h1>
+  <input id="em" type="email" placeholder="الإيميل" autocomplete="username">
+  <input id="pw" type="password" placeholder="كلمة السر" autocomplete="current-password">
+  <button id="go">دخول</button>
+  <div id="err" class="l"></div>
+</div>
+
+<div id="app" class="hide">
+  <h1>📊 إحصائيات راديو مصر</h1>
+  <div class="row"><select id="range"><option value="1">آخر 24 ساعة</option><option value="7" selected>آخر 7 أيام</option><option value="30">آخر 30 يوم</option><option value="0">الكل</option></select><button id="reload">تحديث</button><button id="out" class="sec">خروج</button></div>
+  <div class="msg" id="msg" role="status"></div>
+  <div class="grid" id="kpis"></div>
+  <div class="cols" id="cols"></div>
+  <div class="card"><div class="l">آخر الزيارات</div><div class="wrap"><table><thead><tr><th>الوقت</th><th>الدولة</th><th>المدينة</th><th>المتصفح</th><th>النظام</th><th>الجهاز</th><th>مزود الخدمة</th><th>IP</th><th>معرّف الجهاز</th></tr></thead><tbody id="rows"></tbody></table></div></div>
+</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { getFirestore, collection, query, orderBy, where, limit, getDocs, Timestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+// ⚠️ نفس إعدادات Firebase اللي في egypt-radio.html
+const firebaseConfig = { apiKey:"AIzaSyDtdzULVOh4mA9JAMQDvT5Hnz991qMQtvg", authDomain:"egypt-radio-d3220.firebaseapp.com", projectId:"egypt-radio-d3220", appId:"1:225257569297:web:eb7cb6b166116e8f2945b0" };
+const LIMIT = 2000;
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const say = (t, c = "") => { $("msg").textContent = t; $("msg").className = "msg " + c; };
+
+if (/^YOUR_/.test(firebaseConfig.apiKey)) {
+  $("err").textContent = "لازم تحط إعدادات Firebase في أول السكربت قبل الاستخدام";
+  $("go").disabled = true;
+} else {
+  const app = initializeApp(firebaseConfig), auth = getAuth(app), db = getFirestore(app);
+
+  $("go").onclick = async () => {
+    $("err").textContent = "";
+    try { await signInWithEmailAndPassword(auth, $("em").value, $("pw").value); }
+    catch (e) { $("err").textContent = "بيانات الدخول غلط"; }
+  };
+  $("pw").onkeydown = e => { if (e.key === "Enter") $("go").click(); };
+  $("reload").onclick = load; $("range").onchange = load;
+  $("out").onclick = () => signOut(auth);
+
+  /* الجلسة بتتحفظ: لو الأدمن داخل قبل كده تفتح اللوحة مباشرة */
+  onAuthStateChanged(auth, u => {
+    $("login").classList.toggle("hide", !!u);
+    $("app").classList.toggle("hide", !u);
+    $("pw").value = "";
+    if (u) load();
+  });
+
+  function top(arr, key) {
+    const m = {}; arr.forEach(x => { const k = x[key] || "غير معروف"; m[k] = (m[k] || 0) + 1; });
+    return Object.entries(m).sort((a, b) => b[1] - a[1]).slice(0, 8);
+  }
+  function box(title, items) {
+    return `<div class="card"><div class="l">${title}</div>${items.map(([k, v]) => `<div class="bar"><span>${esc(k)}</span><b>${v}</b></div>`).join("") || "<div class='l'>لا بيانات</div>"}</div>`;
+  }
+
+  async function load() {
+    const btn = $("reload"); btn.disabled = true; say("جاري التحميل…");
+    try {
+      const days = +$("range").value;
+      const cons = [orderBy("ts", "desc"), limit(LIMIT)];
+      if (days) cons.unshift(where("ts", ">=", Timestamp.fromMillis(Date.now() - days * 864e5)));
+      const snap = await getDocs(query(collection(db, "radio_visits"), ...cons));
+      const all = snap.docs.map(d => d.data());
+      const visits = all.filter(x => x.type === "visit"), plays = all.filter(x => x.type === "play");
+      const uniq = new Set(visits.map(v => v.vid)).size;
+      $("kpis").innerHTML = [["الزيارات", visits.length], ["أجهزة مختلفة", uniq], ["مرات التشغيل", plays.length], ["الدول", new Set(visits.map(v => v.country).filter(Boolean)).size]]
+        .map(([l, n]) => `<div class="card"><div class="n">${n}</div><div class="l">${l}</div></div>`).join("");
+      $("cols").innerHTML = box("الدول", top(visits, "country")) + box("المدن", top(visits, "city")) + box("المتصفحات", top(visits, "browser")) + box("الأنظمة", top(visits, "os")) + box("الأجهزة", top(visits, "device")) + box("أكتر المحطات تشغيلاً", top(plays, "station"));
+      $("rows").innerHTML = visits.slice(0, 200).map(v => `<tr><td>${esc(v.ts?.toDate?.().toLocaleString("ar-EG") || "")}</td><td>${esc(v.country)}</td><td>${esc(v.city)}</td><td>${esc(v.browser)}</td><td>${esc(v.os)}</td><td>${esc(v.device)}</td><td>${esc(v.isp)}</td><td>${esc(v.ip)}</td><td>${esc((v.vid || "").slice(0, 8))}</td></tr>`).join("");
+      if (snap.size >= LIMIT) say("⚠ الفترة فيها أكتر من " + LIMIT + " سجل، والأرقام دي لأحدث " + LIMIT + " سجل فقط. اختار فترة أقصر للدقة.", "w");
+      else say("تم التحديث — " + snap.size + " سجل");
+    } catch (e) {
+      const denied = e && (e.code === "permission-denied" || /permission/i.test(e.message || ""));
+      say(denied ? "ما عندكش صلاحية قراءة: تأكد إن الـUID في الرولز هو حساب الأدمن ده" : "تعذّر التحميل: " + (e && e.code || "خطأ في الاتصال"), "e");
+    } finally { btn.disabled = false; }
+  }
+}
+</script>
+</body>
+</html>
