@@ -346,7 +346,7 @@ ul.lv li.nofav .eq{left:14px}
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/hls.js/1.5.13/hls.min.js"></script>
 <script>
-const APP_VERSION="1.14.1";
+const APP_VERSION="1.14.2";
 let hls=null,tries=0,wantPlay=false,retrying=false,loading=false,rt=null,wt=null,wl=null;
 const BASE_DEFAULT=[
 {id:"nile",n:"نايل إف إم",d:"104.2 · أغاني أجنبية",c:"music",u:"https://audio.nrpstream.com/listen/nile_fm/radio.mp3",w:"https://www.nilefm.com/listen-live"},
@@ -678,7 +678,7 @@ $("pp").onclick=()=>{if(!cur){const v=vis();if(v.length)play(v[0]);return}if(au.
 $("next").onclick=()=>step(-1);$("prev").onclick=()=>step(1);
 au.onplaying=()=>{loading=false;tries=0;clearTimeout(wt);setPP("❚❚");document.body.classList.add("playing");status(isTrk(cur)?"يعمل الآن"+(cur.d?" · "+cur.d:""):"يعمل الآن 🔴 مباشر");setWake()};
 au.onpause=()=>{setPP("▶");document.body.classList.remove("playing");if(cur&&!au.error&&!loading){wantPlay=false;status("متوقف")}setWake()};
-au.onwaiting=()=>{document.body.classList.remove("playing");status("جاري التحميل…");clearTimeout(wt);wt=setTimeout(()=>{if(wantPlay){loading=false;reconnect()}},15000)};
+au.onwaiting=()=>{document.body.classList.remove("playing");status("جاري التحميل…");clearTimeout(wt);wt=setTimeout(()=>{if(wantPlay){loading=false;reconnect()}},loading?40000:15000)};
 au.onended=()=>{if(cur&&cur.c==="tilawa")tlEnded();else if(cur&&cur.c==="local")lcEnded();else reconnect()};
 au.onerror=()=>{document.body.classList.remove("playing");loading=false;reconnect()};
 $("vol").oninput=e=>{au.volume=+e.target.value};au.volume=.8;
