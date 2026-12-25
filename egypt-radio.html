@@ -346,7 +346,7 @@ ul.lv li.nofav .eq{left:14px}
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/hls.js/1.5.13/hls.min.js"></script>
 <script>
-const APP_VERSION="1.14.2";
+const APP_VERSION="1.15.0";
 let hls=null,tries=0,wantPlay=false,retrying=false,loading=false,rt=null,wt=null,wl=null;
 const BASE_DEFAULT=[
 {id:"nile",n:"نايل إف إم",d:"104.2 · أغاني أجنبية",c:"music",u:"https://audio.nrpstream.com/listen/nile_fm/radio.mp3",w:"https://www.nilefm.com/listen-live"},
@@ -616,7 +616,7 @@ let npTok=0,npTimer=0,npES=null,npLast="",npId="";
 function npClean(t,s){t=String(t||"").replace(/\s+/g," ").trim();if(t.length<2||/^[-–—_.|]+$/.test(t))return"";if(s&&t===(s.n||"").trim())return"";return t.slice(0,140)}
 function npShow(t){const el=$("fpnp");if(el){el.textContent=t?"🎵 "+t:"";el.hidden=!t}const f=$("fp");if(f)f.classList.toggle("hasnp",!!t)}
 function npSet(t,tok,s){
-  if(tok!==npTok)return;t=npClean(t,s);if(t===npLast)return;npLast=t;npShow(t);
+  if(tok!==npTok)return;t=npClean(t,s);if(t===npLast)return;npLast=t;npShow(t);setTimeout(nativeSync,0);
   if("mediaSession"in navigator&&cur&&cur.id===s.id){try{navigator.mediaSession.metadata=new MediaMetadata({title:t||s.n,artist:t?s.n:"راديو مصر"})}catch(e){}}
 }
 function npStop(){npTok++;npId="";clearTimeout(npTimer);if(npES){try{npES.close()}catch(e){}npES=null}npLast="";npShow("")}
@@ -662,7 +662,7 @@ function play(s){
   const _rt=retrying,_new=!cur||cur.id!==s.id;if(!retrying)tries=0;retrying=false;wantPlay=true;loading=true;clearTimeout(rt);clearTimeout(wt);cur=s;$("cn").textContent=s.n;status("جاري الاتصال…");if(s.c!=="search"&&s.c!=="tilawa"&&s.c!=="local"){recent=[s.id].concat(recent.filter(x=>x!==s.id)).slice(0,20);sv("eg_recent",recent)}
   const u=url(s);
   if(_new&&!_rt&&autoFP&&!noAuto&&$("fp").hidden)setTimeout(()=>{if($("fp").hidden)openFP()},0);
-  noAuto=false;npStart(s);
+  noAuto=false;npStart(s);setTimeout(nativeSync,0);
   if(_new&&!_rt&&s.c!=="local"&&window.trackPlay)trackPlay(s.c==="tilawa"?"📖 "+(s.d||s.n):s.n);
   if(eqPre(u,s))return;
   if(hls){hls.destroy();hls=null}
@@ -713,7 +713,7 @@ async function setWake(){
   }catch(e){}
 }
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)setWake()});
-function setPP(t){const l=t==="▶"?"تشغيل":"إيقاف مؤقت";["pp","fpp"].forEach(i=>{$(i).textContent=t;$(i).setAttribute("aria-label",l)})}
+function setPP(t){const l=t==="▶"?"تشغيل":"إيقاف مؤقت";["pp","fpp"].forEach(i=>{$(i).textContent=t;$(i).setAttribute("aria-label",l)});setTimeout(nativeSync,0)}
 function mirrorStatus(){const a=$("cs"),b=$("fps");b.className=a.className;b.replaceChildren(...[...a.childNodes].map(n=>n.cloneNode(true)))}
 function applyView(){list.className=view==="list"?"lv":"";const b=$("vt");b.textContent=view==="list"?"▦":"☰";b.setAttribute("aria-label",view==="list"?"عرض شبكة":"عرض قائمة")}
 $("vt").onclick=()=>{view=view==="list"?"grid":"list";sv("eg_view",view);applyView()};
@@ -734,6 +734,20 @@ $("fpx").onclick=closeFP;
 $("fpf").onclick=()=>{if(cur)toggleFav(cur.id)};
 $("fnext").onclick=()=>step(-1);$("fprev").onclick=()=>step(1);
 $("fpp").onclick=$("pp").onclick;
+/* جسر تطبيق الأندرويد (WebView): الصفحة تبلّغ التطبيق بحالة التشغيل، والتطبيق يتحكم بالصفحة من الإشعار والسماعات */
+let nsLast="";
+function nativeSync(){
+  const nb=window.NativePlayback;if(!nb||typeof nb.setState!=="function")return;
+  const on=!!(cur&&wantPlay),t=cur?String(cur.n||""):"",sub=cur?(isTrk(cur)?String(cur.d||""):String(npLast||"راديو مصر")):"",k=on+"|"+t+"|"+sub;
+  if(k===nsLast)return;nsLast=k;
+  try{nb.setState(on,t,sub)}catch(e){}
+}
+window.egPlayback={
+  toggle(){$("pp").onclick()},
+  next(){step(1)},
+  prev(){step(-1)},
+  stop(){wantPlay=false;clearTimeout(rt);clearTimeout(wt);try{au.pause()}catch(e){}nativeSync()}
+};
 document.addEventListener("keydown",e=>{if(e.key!=="Escape")return;if(!$("fxs").hidden){$("fxs").hidden=true;return}if(!$("fp").hidden&&$("mg").hidden&&$("sg").hidden)closeFP()});
 let sleepAt=0,sleepI=null,sleepT=null;
 function sleepTxt(){const t=$("slt");if(!sleepAt){t.textContent="";return}const r=Math.max(0,Math.round((sleepAt-Date.now())/1000));t.textContent="سيتوقف البث بعد "+Math.floor(r/60)+":"+String(r%60).padStart(2,"0")}
@@ -932,6 +946,9 @@ $("tlm").onchange=e=>{tlv.mos=+e.target.value;render()};
 $("tlfo").onclick=()=>{tlOnlyFav=!tlOnlyFav;render()};
 /* ===== أغاني الجهاز (جسر أندرويد window.NativeAudio) — القائمة تأتي جاهزة من التطبيق الأصلي، بدون قراءة ملفات داخل الـ WebView ===== */
 function hasNA(){const n=window.NativeAudio;return !!(n&&typeof n.listFolders==="function"&&typeof n.listTracks==="function")}
+/* نسخة Google Play (TWA) أو تطبيق أندرويد: نخفي زر تحميل الـAPK الخارجي (سياسة Play تمنع التوزيع/التحديث خارجها) */
+(function(){let t=false;try{t=document.referrer.indexOf("android-app://")===0;if(t)localStorage.setItem("eg_twa","1");else t=localStorage.getItem("eg_twa")==="1"}catch(e){}
+  if(t||hasNA()){const b=$("apkl");if(b)b.hidden=true;if(b)b.style.display="none"}})();
 function naCall(fn,...a){try{const n=window.NativeAudio;if(!n||typeof n[fn]!=="function")return null;const r=n[fn](...a);return typeof r==="string"?JSON.parse(r):r}catch(e){return null}}
 function lcPerm(){try{const n=window.NativeAudio;return !!n&&(typeof n.hasPermission!=="function"||!!n.hasPermission())}catch(e){return false}}
 let lc={view:"folders",folders:null,path:"",rec:false,tracks:[],lim:150,err:""};
